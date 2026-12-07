@@ -585,7 +585,7 @@ DT.addLang('ja', {
   "King Of The Seven Seas": "七つの海の王",
   "Gold Medal Taper": "テープ貼り金メダリスト",
   "Space Cadet": "宇宙の新米",
-  "Main Character": "主人公",
+  "Superhero": "スーパーヒーロー",
   "JOBS": "依頼",
   "Screen Protector Who?": "保護フィルム？　知らない子",
   "Fix your phone.": "スマホを直す。",

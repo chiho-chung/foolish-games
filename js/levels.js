@@ -356,7 +356,7 @@
           captions: ['CODE TAPE', 'STAT', 'STABLE', 'CLEARED FOR DISCHARGE', 'MIRACLE'],
           review: '"Bill: one roll of tape. Insurance: denied." — Billing' },
       ] },
-    { id: 'world', name: 'Save The World', emoji: '🌍', color: '#e5322b', bg: 'fine', trophy: ['🦸', 'Main Character'],
+    { id: 'world', name: 'Save The World', emoji: '🌍', color: '#e5322b', bg: 'fine', trophy: ['🦸', 'Superhero'],
       story: 'Breaking news: the whole world is falling apart. Scientists recommend... tape.',
       jobs: [
         { key: 'iceberg', name: 'The Last Iceberg', noun: 'the last iceberg', emoji: '🧊', size: 300, type: 'leak', liquid: '#9fe6ff', cracks: 6, every: 1.35, maxOpen: 4, drain: 4.2, len: [55, 100],

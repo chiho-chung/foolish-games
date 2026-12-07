@@ -585,7 +585,7 @@ DT.addLang('zh', {
   "King Of The Seven Seas": "七海之王",
   "Gold Medal Taper": "金牌胶带手",
   "Space Cadet": "太空学员",
-  "Main Character": "主角光环",
+  "Superhero": "超级英雄",
   "JOBS": "任务",
   "Screen Protector Who?": "钢化膜是啥？",
   "Fix your phone.": "修好你的手机。",

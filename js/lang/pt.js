@@ -585,7 +585,7 @@ DT.addLang('pt', {
   "King Of The Seven Seas": "Terror dos sete mares",
   "Gold Medal Taper": "Medalha de ouro na fita",
   "Space Cadet": "Cadete espacial",
-  "Main Character": "Protagonista",
+  "Superhero": "Super-herói",
   "JOBS": "MISSÕES",
   "Screen Protector Who?": "Película? Que película?",
   "Fix your phone.": "Conserte seu celular.",

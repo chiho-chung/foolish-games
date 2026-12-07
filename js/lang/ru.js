@@ -585,7 +585,7 @@ DT.addLang('ru', {
   "King Of The Seven Seas": "Король семи морей",
   "Gold Medal Taper": "Чемпион по скотчингу",
   "Space Cadet": "Космический кадет",
-  "Main Character": "Главный герой",
+  "Superhero": "Супергерой",
   "JOBS": "ЗАКАЗЫ",
   "Screen Protector Who?": "Защитная плёнка? Не знаю такую",
   "Fix your phone.": "Почини свой телефон.",
