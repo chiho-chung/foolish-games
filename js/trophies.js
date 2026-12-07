@@ -3,6 +3,7 @@
   const HOARD_M = 150, M_PER_PX = 0.005;
 
   // secret: name + goal stay hidden ("???") in the trophy case until unlocked.
+  // diy: can be won while playing a Job Builder job. Nothing else can, or a made-up easy job would farm unlocks.
   DT.TROPHIES = [
     { group: 'MILESTONES', id: 'first_fix', icon: '🩹', name: 'First Time?', desc: 'Tape your first crack.' },
     { group: 'MILESTONES', id: 'five_star', icon: '⭐', name: 'Flawless', desc: 'Get ★★★★★ on any job.' },
@@ -31,7 +32,7 @@
 
     { group: 'SILLY STUFF', id: 'double', icon: '✌️', name: 'Two Birds, One Tape', desc: 'Fix 2 cracks with one strip.' },
     { group: 'SILLY STUFF', id: 'pretaped', icon: '🧠', name: 'Galaxy Brain', desc: 'Tape a spot before a crack even shows up.', secret: true },
-    { group: 'SILLY STUFF', id: 'air', icon: '💨', name: 'Missed The Boat', desc: 'Tape pure air on the boat job.' },
+    { group: 'SILLY STUFF', id: 'air', icon: '💨', name: 'Missed The Boat', desc: 'Tape pure air on a job that got cut in half.' },
     { group: 'SILLY STUFF', id: 'decor', icon: '🎀', name: 'Decorative Tape', desc: 'Slap 5 strips that touch no crack in one job.' },
     { group: 'SILLY STUFF', id: 'overkill', icon: '🤡', name: 'More Tape = More Fixed', desc: 'Use 3x the strips a job needs.' },
     { group: 'SILLY STUFF', id: 'rage', icon: '😤', name: 'Rage Taping', desc: 'Slap 8 strips in 3 seconds.' },
@@ -42,9 +43,11 @@
     { group: 'SILLY STUFF', id: 'howeven', icon: '📵', name: 'How Even?', desc: "Break your phone. It's job 1-1." },
     { group: 'SILLY STUFF', id: 'lava', icon: '🌋', name: 'Oops, All Lava', desc: 'Break Planet Earth.', secret: true },
     { group: 'SILLY STUFF', id: 'wah', icon: '🎺', name: 'Wah Wah Wah', desc: 'Lose all 3 tape rolls.' },
-    { group: 'SILLY STUFF', id: 'fry', icon: '🍟', name: 'Deep Fried', desc: 'Turn on deep-fry mode.' },
-    { group: 'SILLY STUFF', id: 'coward', icon: '🔇', name: 'Coward', desc: 'Mute the air horn.' },
-    { group: 'SILLY STUFF', id: 'brag', icon: '📋', name: 'Clout Chaser', desc: 'Share or copy your brag.' },
+    { group: 'SILLY STUFF', id: 'fry', icon: '🍟', name: 'Deep Fried', desc: 'Turn on deep-fry mode.', diy: true },
+    { group: 'SILLY STUFF', id: 'coward', icon: '🔇', name: 'Coward', desc: 'Mute the air horn.', diy: true },
+    { group: 'SILLY STUFF', id: 'brag', icon: '📋', name: 'Clout Chaser', desc: 'Share or copy your brag.', diy: true },
+    { group: 'SILLY STUFF', id: 'diy', icon: '🛠️', name: 'Mad Scientist', desc: 'Build your own job in the Job Builder and fix it.', diy: true },
+    { group: 'SILLY STUFF', id: 'selfie', icon: '🤳', name: 'Fix Yourself', desc: 'Fix a job made from a picture you uploaded.', diy: true },
     { group: 'SILLY STUFF', id: 'night', icon: '🌙', name: 'Night Shift', desc: 'Fix something between midnight and 5 AM.', secret: true },
   ];
 
@@ -66,7 +69,7 @@
   const persist = () => DT.store.set(KEY, JSON.stringify(save));
 
   function unlock(id) {
-    if (save.got[id] || !byId[id]) return;
+    if (save.got[id] || !byId[id] || (DT.G.custom && !byId[id].diy)) return;
     save.got[id] = Date.now();
     persist();
     queue.push(byId[id]);

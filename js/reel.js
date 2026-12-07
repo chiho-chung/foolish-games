@@ -102,13 +102,13 @@
     g.restore();
   }
 
-  function stamp(g, x, y, size, rot, k = 1) {
+  function stamp(g, word, x, y, size, rot, k = 1) {
     g.save();
     g.translate(x, y);
     g.rotate(rot);
     g.scale(k, k);
     g.font = font(size, {});
-    const w = g.measureText('FIXED!').width + size * 0.8, h = size * 1.3;
+    const w = g.measureText(word).width + size * 0.8, h = size * 1.3;
     g.beginPath();
     if (g.roundRect) g.roundRect(-w / 2, -h / 2, w, h, size * 0.18);
     else g.rect(-w / 2, -h / 2, w, h);
@@ -117,7 +117,7 @@
     g.lineWidth = size * 0.1;
     g.strokeStyle = '#17a03a';
     g.stroke();
-    text(g, 'FIXED!', 0, size * 0.05, size, '#17a03a', { stroke: false });
+    text(g, word, 0, size * 0.05, size, '#17a03a', { stroke: false });
     g.restore();
   }
 
@@ -208,7 +208,7 @@
 
   function outro(g, t) {
     const m = entry.meta;
-    stamp(g, RW - 170, FRAME.y + FRAME.h - 96, 72, -0.16, t < 0.2 ? 2.4 - t * 7 : 1);
+    stamp(g, m.word, RW - 170, FRAME.y + FRAME.h - 96, 72, -0.16, t < 0.2 ? 2.4 - t * 7 : 1);
     stars(g, m.stars, RW / 2, 950, 78, t - 0.35);
     if (t > 0.95) text(g, `+${m.gained.toLocaleString()} BONUS`, RW / 2, 1040, 46, '#9dff6a');
     if (t < 1.25) return;
@@ -240,7 +240,7 @@
       DT.drawStrip(g, DT.makeStrip({ x: -60, y: 0 }, { x: 60, y: 0 }), 0.9, 1, tape);
       g.restore();
     }
-    stamp(g, pw / 2 - 160, ph / 2 - 100, 104, -0.17);
+    stamp(g, m.word, pw / 2 - 160, ph / 2 - 100, 104, -0.17);
     g.restore();
     stars(g, m.stars, CW / 2, 1222, 92);
     text(g, `${m.score.toLocaleString()} PTS · ${m.rank}`, CW / 2, 1306, 38, '#ffeec2', { face: COMIC, bold: true, stroke: false, maxW: CW - 80 });

@@ -1,10 +1,11 @@
 (function () {
   const DT = (window.DT = window.DT || {});
 
-  // localStorage can throw (blocked storage, some built-in browsers on file://); that must never break the game.
+  // localStorage can throw (blocked storage, full, some built-in browsers on file://); that must never break the game.
+  // set() says whether it worked, for saves big enough to fill it up (Job Builder pictures).
   DT.store = {
     get(key) { try { return window.localStorage.getItem(key); } catch { return null; } },
-    set(key, value) { try { window.localStorage.setItem(key, value); } catch { /* not saved, game goes on */ } },
+    set(key, value) { try { window.localStorage.setItem(key, value); return true; } catch { return false; } },
   };
 
   DT.FLOOR = 200;      // world y of the workbench surface
@@ -20,14 +21,19 @@
 
   // A stage is one story line: its own place (bg: background id, shown while "Stage Scenery" is picked) and five jobs
   // that build up to its boss. story: told before its first job. outro: on its STAGE CLEAR card (the last stage ends
-  // with the victory screen instead). trophy: [icon, name] for fixing every job in it.
+  // with the victory screen instead). trophy: [icon, name] for fixing every job in it. heal: its jobs are patients
+  // (HEALED! instead of FIXED!). captions: crack captions for its jobs that have none of their own.
   //
   // Jobs: key: save id for the job's trophy and stars. Never change or reuse one: players' progress is stored under
   // it, and job0-job11 come from the original 12-job order, so they don't match positions anymore.
   // cracks: total cracks, every: seconds between cracks, maxOpen: open at once,
   // drain: integrity lost per second per open crack, len: crack length range, noun: how share captions say it
-  // gas: leaks spray air of this color instead of liquid. fall: the job happens in free fall, from `from` ft down to
-  // the chute opening at `chute` ft. sway: rocks side to side { amp: radians, speed }. bounce: hops { h: px, speed }.
+  // gas: leaks spray air of this color instead of liquid (bubbles: as bubbles rising through water).
+  // fall: the job happens in free fall, from `from` ft down to the chute opening at `chute` ft (sky: 'day' for a blue
+  // sky instead of the stratosphere, canopy: false when the job itself is the chute, done: altimeter line once fixed).
+  // sway: rocks side to side { amp: radians, speed }. bounce: hops { h: px, speed }. float: bobs in mid-air { h, speed }.
+  // type 'split': cut in two by cut.tool (cut.line when it's cut, cut.done when it's whole again); binds strips across
+  // the gap pull it back together.
   DT.STAGES = [
     { id: 'home', name: 'Home Sweet Home', emoji: '🏠', color: '#ff8a3d', bg: 'kitchen', trophy: ['🏡', 'Mom Suspects Nothing'],
       story: 'Mom gets home in 10 minutes. Everything in the house is broken. You found tape.',
@@ -75,6 +81,30 @@
           captions: ['HEALING ARC', 'MOVING ON', 'SELF CARE', 'NEW ME', 'GLOW UP'],
           review: '"Healed. Mostly tape, but healed." — Your Therapist' },
       ] },
+    { id: 'market', name: 'Supermarket', emoji: '🛒', color: '#ff4fa3', bg: 'market', trophy: ['🧾', 'Cleanup On Aisle 5'],
+      story: 'Mom sent you to buy milk. Just milk. What could possibly go wrong in a supermarket?',
+      outro: 'You came home with no milk, 40 rolls of tape and a lifetime ban. Mom is not even surprised.',
+      jobs: [
+        { key: 'egg', name: 'The Last Egg', noun: 'the last egg', emoji: '🥚', size: 290, cracks: 4, every: 1.8, maxOpen: 3, drain: 4.3, len: [50, 90],
+          intro: 'You dropped the carton. One egg survived. Barely.',
+          captions: ['EGG-CELLENT', 'SUNNY SIDE UP', 'NO YOLK', 'EGG-STRA STRONG', 'FREE RANGE'],
+          review: '"A little crunchy. Five stars." — The Customer' },
+        { key: 'juice', name: 'The Juice Box', noun: 'a juice box', emoji: '🧃', size: 290, type: 'leak', liquid: '#f5c542', cracks: 5, every: 1.8, maxOpen: 3, drain: 3.6, len: [50, 90],
+          intro: 'A toddler squeezed it. Hard. Cleanup on aisle 3.',
+          review: '"Juice." — The Toddler' },
+        { key: 'melon', name: 'The Watermelon', noun: 'a watermelon', emoji: '🍉', size: 320, type: 'split', binds: 7, splitSpeed: 24, maxGap: 170,
+          cut: { tool: '🔪', dust: '#ff5c7a', line: 'IT CUTS THROUGH ANYTHING!', done: "BUT WAIT, THERE'S MORE!" },
+          intro: 'A guy selling magic knives wanted to show you a trick.',
+          tip: 'TAPE ACROSS THE GAP!',
+          review: '"Order now and get a second roll FREE!" — Knife Guy' },
+        { key: 'cart', name: 'The Shopping Cart', noun: 'a shopping cart', emoji: '🛒', size: 320, move: { amp: 130, speed: 1.3 }, cracks: 5, every: 1.7, maxOpen: 3, drain: 4.4, len: [45, 85],
+          intro: 'It has one wobbly wheel. Every cart has one wobbly wheel. And it is rolling away.',
+          review: '"Steers left now. On purpose." — The Manager' },
+        { key: 'tp', name: 'The Last Toilet Paper', noun: 'the last toilet paper in town', emoji: '🧻', size: 300, shake: 2, cracks: 6, every: 1.6, maxOpen: 3, drain: 4.2, len: [50, 95],
+          intro: 'The last pack in town is ripping. An angry mob is watching.',
+          captions: ['PANIC BUY', 'SOLD OUT', 'LIMIT ONE', 'RESTOCKED', 'SUPPLY CHAIN FIXED'],
+          review: '"Worth more than gold now." — The Angry Mob' },
+      ] },
     { id: 'workshop', name: 'Workshop', emoji: '🔧', color: '#e0a100', bg: 'garage', trophy: ['🛠️', 'Shop Class Hero'],
       story: "Dad's garage. Dad's tools. Dad's not home. What could possibly go wrong?",
       outro: 'Dad came home and found everything... taped. He shed a single proud tear.',
@@ -89,6 +119,7 @@
           intro: "Slippery. Smelly. Leaking all over Dad's floor.",
           review: '"Leak-free for almost 4 minutes." — The Oil Company' },
         { key: 'job4', name: 'I SAWED THIS BOAT IN HALF!', noun: 'a boat someone sawed in half', emoji: '🚤', size: 330, type: 'split', binds: 6, splitSpeed: 20, maxGap: 170,
+          cut: { tool: '🪚', dust: '#e0c08a', line: 'I SAWED THIS BOAT IN HALF!', done: "THAT'S A LOT OF DAMAGE!" },
           intro: 'Some guy on TV sawed it in half to prove a point.',
           tip: 'TAPE ACROSS THE GAP!',
           review: '"THAT\'S A LOT OF DAMAGE!" — TV Guy' },
@@ -119,6 +150,147 @@
         { key: 'job9', name: 'The Internet', noun: 'the internet', emoji: '🌐', size: 310, cracks: 7, every: 1.35, maxOpen: 4, drain: 4.5, spin: 0.35, len: [55, 95],
           intro: 'Someone unplugged the internet to charge their phone.',
           review: '"Ping: 9,999 ms. Still better than hotel Wi-Fi." — Everyone' },
+      ] },
+    { id: 'beach', name: 'Beach Vacation', emoji: '🏖️', color: '#12c2d6', bg: 'beach', trophy: ['🍹', 'Out Of Office'],
+      story: 'You finally took a vacation. Sun, sand, sea... and everything you packed is already broken.',
+      outro: 'Best vacation ever. You came home with a sunburn, sand everywhere and zero tape left.',
+      jobs: [
+        { key: 'umbrella', name: 'The Beach Umbrella', noun: 'the beach umbrella', emoji: '⛱️', size: 310, sway: { amp: 0.16, speed: 1.8 }, cracks: 6, every: 1.65, maxOpen: 3, drain: 4.2, len: [50, 95],
+          intro: 'The wind flipped it inside out. Your sunburn is loading.',
+          review: '"SPF 9000." — Your Skin' },
+        { key: 'flamingo', name: 'The Flamingo Float', noun: 'my flamingo pool float', emoji: '🦩', size: 300, type: 'leak', gas: '#ffd1e3', float: { h: 14, speed: 1.6 }, cracks: 6, every: 1.6, maxOpen: 3, drain: 3.8, len: [40, 75],
+          intro: "It has a hole. It's losing air. And its dignity.",
+          captions: ['FLOAT ON', 'GOOD VIBES', 'POOL PARTY', 'FLAMIN-GO!', 'FULLY INFLATED'],
+          review: '"Still fabulous." — The Flamingo' },
+        { key: 'icecream', name: 'Your Ice Cream', noun: 'my ice cream', emoji: '🍦', size: 300, type: 'leak', liquid: '#fff1f6', cracks: 6, every: 1.55, maxOpen: 3, drain: 4, len: [45, 85],
+          intro: 'It is melting faster than you can lick it. A seagull is watching.',
+          captions: ['BRAIN FREEZE', 'COOL', 'CHILL', 'SPRINKLES ON TOP', 'ICE ICE BABY'],
+          review: '"Mine now." — The Seagull' },
+        { key: 'trunks', name: "Dad's Swim Trunks", noun: "Dad's swim trunks", emoji: '🩳', size: 300, move: { amp: 110, speed: 1.5 }, cracks: 6, every: 1.5, maxOpen: 4, drain: 4.6, len: [50, 95],
+          intro: 'Dad did a cannonball. His trunks did not survive. He is running to the car.',
+          review: '"Nobody saw anything. RIGHT?" — Dad' },
+        { key: 'cruise', name: 'The Cruise Ship', noun: 'the cruise ship', emoji: '🚢', size: 340, type: 'leak', liquid: '#4fb3ff', sway: { amp: 0.07, speed: 1.1 }, cracks: 7, every: 1.45, maxOpen: 4, drain: 3.5, len: [55, 100],
+          intro: 'Your cruise ship is taking on water. The band keeps playing.',
+          captions: ['UNSINKABLE', 'FULL STEAM AHEAD', 'ALL ABOARD', 'SMOOTH SAILING', 'KING OF THE WORLD'],
+          review: '"Five stars. Would sink again." — The Passengers' },
+      ] },
+    { id: 'safari', name: 'Safari', emoji: '🦁', color: '#d9822b', bg: 'safari', trophy: ['🩺', 'Animal Doctor'], heal: true,
+      story: 'The animal hospital ran out of bandages. They heard you have tape. A LOT of tape.',
+      outro: 'Every animal is healed and back in the wild. The lion even let you pet him. Once.',
+      captions: ['HEALED', 'GET WELL SOON', 'ALL BETTER', 'NO MORE BOO-BOO', 'DOCTOR APPROVED', 'NATURE IS HEALING'],
+      jobs: [
+        { key: 'tortoise', name: 'The Old Tortoise', noun: 'a 150-year-old tortoise', emoji: '🐢', size: 300, move: { amp: 60, speed: 0.4 }, cracks: 6, every: 1.6, maxOpen: 3, drain: 4.2, len: [45, 85],
+          intro: "He's 150 years old and his shell just cracked. He's in no hurry. You are.",
+          review: '"Thank you, young one. Now get off my lawn." — The Tortoise' },
+        { key: 'giraffe', name: 'The Giraffe', noun: 'a giraffe', emoji: '🦒', size: 310, sway: { amp: 0.12, speed: 1.5 }, cracks: 6, every: 1.5, maxOpen: 4, drain: 4.6, len: [40, 75],
+          intro: 'She tried to do the limbo. Long neck. Long story.',
+          review: '"I can see my house from here." — The Giraffe' },
+        { key: 'tree', name: 'The Oldest Tree', noun: 'the oldest tree in the savanna', emoji: '🌳', size: 320, type: 'split', binds: 7, splitSpeed: 28, maxGap: 170, sway: { amp: 0.05, speed: 1.3 },
+          cut: { tool: '⚡', dust: '#fff36b', line: 'KA-BOOM!', done: 'NATURE IS HEALING' },
+          intro: 'Lightning split the oldest tree in the savanna. The monkeys want their home back.',
+          tip: 'TAPE ACROSS THE GAP!',
+          review: '"🐒🐒🐒👍" — The Monkeys' },
+        { key: 'elephant', name: 'The Elephant', noun: 'an elephant', emoji: '🐘', size: 320, type: 'leak', liquid: '#7fd0ff', shake: 1, cracks: 6, every: 1.5, maxOpen: 4, drain: 3.6, len: [50, 95],
+          intro: 'Her trunk sprang a leak. Now she is a sprinkler.',
+          review: '"An elephant never forgets. You are on the good list." — The Elephant' },
+        { key: 'lion', name: 'The Grumpy Lion', noun: 'the king of the savanna', emoji: '🦁', size: 320, shake: 2.5, cracks: 7, every: 1.4, maxOpen: 4, drain: 4.2, len: [50, 95],
+          intro: 'The king got a thorn in his paw and lost it. Heal him. Gently. VERY gently.',
+          captions: ['KING OF THE SAVANNA', 'ROAR-SOME', 'MANE EVENT', 'PURR-FECT', 'ALL BETTER'],
+          review: '"I will not eat you. Today." — The Lion' },
+      ] },
+    { id: 'ruins', name: 'Ancient Ruins', emoji: '🏛️', color: '#8f7a5a', bg: 'ruins', trophy: ['🗝️', 'Belongs In A Museum'],
+      story: 'You found a treasure map. X marks the spot. The spot is 3,000 years old and falling apart.',
+      outro: 'The ruins are saved! Historians now call this period the Duct Tape Age.',
+      jobs: [
+        { key: 'map', name: 'The Treasure Map', noun: 'a treasure map', emoji: '🗺️', size: 320, type: 'split', binds: 7, splitSpeed: 30, maxGap: 170,
+          cut: { tool: '🐒', dust: '#f3e2b3', line: 'OOH OOH AAH AAH!', done: 'X MARKS THE SPOT!' },
+          intro: 'A monkey grabbed your treasure map and ripped it in half.',
+          tip: 'TAPE ACROSS THE GAP!',
+          review: '"X marks the tape." — The Map' },
+        { key: 'scroll', name: 'The Ancient Scroll', noun: 'an ancient scroll', emoji: '📜', size: 300, sway: { amp: 0.1, speed: 1.3 }, cracks: 6, every: 1.5, maxOpen: 4, drain: 4.3, len: [50, 95],
+          intro: '3,000 years old. Priceless. You sneezed on it.',
+          review: '"Translation: thanks for the tape." — An Archaeologist' },
+        { key: 'urn', name: 'The Cursed Urn', noun: 'a cursed urn', emoji: '⚱️', size: 300, type: 'leak', gas: '#b98cff', shake: 1.5, cracks: 6, every: 1.45, maxOpen: 4, drain: 3.7, len: [50, 95],
+          intro: 'It says DO NOT OPEN. It is opening by itself.',
+          captions: ['CURSE LIFTED', 'UN-CURSED', 'SPOOKY', 'HEX-CELLENT', 'GHOST-PROOF'],
+          review: '"Wooo... I mean, thank you." — The Ghost' },
+        { key: 'shield', name: 'The Gladiator Shield', noun: 'a gladiator shield', emoji: '🛡️', size: 300, move: { amp: 120, speed: 1.4 }, sway: { amp: 0.15, speed: 2 }, cracks: 6, every: 1.45, maxOpen: 4, drain: 4.4, len: [50, 95],
+          intro: 'A gladiator is still using it. In the arena. Right now.',
+          review: '"Are you not entertained?!" — The Gladiator' },
+        { key: 'temple', name: 'The Lost Temple', noun: 'a lost temple', emoji: '🏛️', size: 340, shake: 3.5, cracks: 7, every: 1.35, maxOpen: 4, drain: 4.2, len: [55, 100],
+          intro: 'You grabbed the golden idol. The whole temple started collapsing. Classic.',
+          captions: ['ANCIENT', 'BOOBY TRAP DISARMED', 'TREASURE!', 'HISTORIC', 'MUSEUM QUALITY'],
+          review: '"It belongs in a museum. With the tape." — The Museum' },
+      ] },
+    { id: 'army', name: 'Military Base', emoji: '🎖️', color: '#5e7030', bg: 'army', trophy: ['🌟', 'Five-Star General'],
+      story: 'You joined the army by accident. You thought the sign said FREE TAPE.',
+      outro: 'Boot camp complete! The Drill Sergeant smiled for the first time in 20 years. It was terrifying.',
+      jobs: [
+        { key: 'boots', name: 'Your Combat Boots', noun: 'my combat boots', emoji: '🥾', size: 310, cracks: 6, every: 1.5, maxOpen: 4, drain: 4.1, len: [50, 95],
+          intro: 'Day one. 20-mile march. Your boots gave up at mile 2.',
+          review: '"LEFT, RIGHT, LEFT, TAPE!" — The Drill Sergeant' },
+        { key: 'radio', name: 'The Field Radio', noun: 'the field radio', emoji: '📻', size: 300, shake: 3, cracks: 6, every: 1.45, maxOpen: 4, drain: 4.4, len: [50, 95],
+          intro: 'Base can only hear static. And you screaming.',
+          captions: ['OVER AND OUT', 'COPY THAT', 'ROGER ROGER', 'LOUD AND CLEAR', 'TEN-FOUR'],
+          review: '"Loud and clear. TOO clear." — Base' },
+        { key: 'tent', name: 'The Army Tent', noun: 'the army tent', emoji: '⛺', size: 320, type: 'leak', liquid: '#4fb3ff', sway: { amp: 0.08, speed: 1.8 }, cracks: 6, every: 1.45, maxOpen: 4, drain: 4, len: [50, 95],
+          intro: 'A storm hit the camp. Your tent is now a shower.',
+          review: '"Best sleep since boot camp started." — Your Bunkmate' },
+        { key: 'chute', name: 'Your Parachute', noun: 'my parachute', emoji: '🪂', size: 280, type: 'leak', gas: '#eef6ff',
+          fall: { from: 13000, chute: 2500, sky: 'day', canopy: false, done: 'CHUTE HOLDS!' }, cracks: 7, every: 1.45, maxOpen: 3, drain: 4.1, len: [40, 80],
+          intro: 'First jump. 13,000 ft. Your parachute has holes in it. Tape. FAST.',
+          tip: 'PATCH THE HOLES!',
+          captions: ['GERONIMO!', 'SOFT LANDING', 'HOLD TIGHT', 'SKY DIVER', 'NAILED THE LANDING'],
+          review: '"Textbook landing. The textbook was taped too." — The Instructor' },
+        { key: 'heli', name: 'The Helicopter', noun: 'a helicopter', emoji: '🚁', size: 320, shake: 3, move: { amp: 90, speed: 1 }, cracks: 7, every: 1.35, maxOpen: 4, drain: 4.8, len: [45, 85],
+          intro: 'The chopper is falling apart mid-air. The pilot says: just tape it, rookie.',
+          captions: ['GET TO THE CHOPPER!', 'AIRBORNE', 'MISSION READY', 'TOP TAPE', 'WHIRLYBIRD'],
+          review: '"Best landing ever. Only landing ever." — The Pilot' },
+      ] },
+    { id: 'sea', name: 'Deep Sea Dive', emoji: '🤿', color: '#1d3f99', bg: 'deepsea', trophy: ['🔱', 'King Of The Seven Seas'],
+      story: 'The Navy needed a volunteer for a deep sea mission. You only raised your hand to scratch your nose.',
+      outro: 'Back on the surface! The fish threw you a parade. A small, wet parade.',
+      jobs: [
+        { key: 'mask', name: 'Your Diving Mask', noun: 'my diving mask', emoji: '🤿', size: 300, type: 'leak', gas: '#d9f4ff', bubbles: true, float: { h: 12, speed: 1.3 }, cracks: 6, every: 1.5, maxOpen: 3, drain: 4.4, len: [40, 75],
+          intro: 'Your mask is leaking. 300 ft down. The fish are laughing at you.',
+          review: '"Blub blub." — A Fish' },
+        { key: 'puffer', name: 'The Pufferfish', noun: 'a pufferfish', emoji: '🐡', size: 300, pulse: true, float: { h: 16, speed: 1.5 }, cracks: 7, every: 1.45, maxOpen: 4, drain: 4, len: [50, 90],
+          intro: 'He puffed up too hard. Now he is cracking. Like a spiky balloon.',
+          captions: ['PUFFED', 'DEFLATED', 'BLOWN AWAY', 'FULLY INFLATED', 'SPIKY BOI'],
+          review: '"I am not fat. I am fluffy." — The Pufferfish' },
+        { key: 'squid', name: 'The Giant Squid', noun: 'a giant squid', emoji: '🦑', size: 310, type: 'leak', gas: '#2a1640', sway: { amp: 0.16, speed: 1.6 }, cracks: 6, every: 1.45, maxOpen: 4, drain: 4.2, len: [45, 85],
+          intro: 'It got scared and inked everywhere. Then it cracked.',
+          review: '"Sorry about the ink." — The Squid' },
+        { key: 'shark', name: 'The Shark', noun: 'a shark', emoji: '🦈', size: 320, move: { amp: 150, speed: 1.7 }, float: { h: 14, speed: 1.2 }, cracks: 7, every: 1.4, maxOpen: 4, drain: 4, len: [50, 95],
+          intro: 'He tried to bite the submarine. The submarine won.',
+          review: '"I just wanted a hug." — The Shark' },
+        { key: 'kraken', name: 'The Kraken', noun: 'the Kraken', emoji: '🐙', size: 340, shake: 2.5, float: { h: 18, speed: 1 }, cracks: 7, every: 1.35, maxOpen: 4, drain: 4.1, len: [55, 100],
+          intro: 'Someone released the Kraken. It is falling apart. And it is ANGRY.',
+          captions: ['RELEASED', 'CALAMARI SAVED', 'SEA MONSTER', 'EIGHT ARMS', 'TENTACOOL'],
+          review: '"Eight thumbs up." — The Kraken' },
+      ] },
+    { id: 'olympics', name: 'The Olympics', emoji: '🏅', color: '#e8b500', bg: 'stadium', trophy: ['🥇', 'Gold Medal Taper'],
+      story: 'Duct taping is now an Olympic sport. Your whole country is counting on you. No pressure.',
+      outro: 'GOLD! Your country made it a national holiday: Tape Day.',
+      jobs: [
+        { key: 'shoe', name: 'The Running Shoe', noun: 'my running shoe', emoji: '👟', size: 300, move: { amp: 150, speed: 2 }, cracks: 6, every: 1.45, maxOpen: 4, drain: 4.1, len: [45, 85],
+          intro: '100 m final. The gun went off. Your shoe exploded.',
+          review: '"New world record! 60% tape." — The Commentator' },
+        { key: 'skate', name: 'The Skateboard', noun: 'my skateboard', emoji: '🛹', size: 310, bounce: { h: 46, speed: 3.6 }, cracks: 6, every: 1.45, maxOpen: 4, drain: 4.4, len: [45, 85],
+          intro: 'Skateboarding is an Olympic sport now. Your board did not get the memo.',
+          captions: ['KICKFLIP', 'SICK TRICK', 'RAD', 'GNARLY', 'TUBULAR'],
+          review: '"Ten out of ten. Gnarly." — The Judges' },
+        { key: 'glove', name: 'The Boxing Glove', noun: 'my boxing glove', emoji: '🥊', size: 300, type: 'leak', gas: '#fff6dc', shake: 3, cracks: 6, every: 1.4, maxOpen: 4, drain: 3.9, len: [45, 85],
+          intro: 'Round 12. The glove is falling apart. So is the boxer.',
+          review: '"Float like a butterfly, tape like a bee." — The Coach' },
+        { key: 'medal', name: 'Your Gold Medal', noun: 'my gold medal', emoji: '🥇', size: 300, sway: { amp: 0.3, speed: 2.4 }, cracks: 7, every: 1.4, maxOpen: 4, drain: 4.1, len: [45, 85],
+          intro: 'You bit it for the photo, like the pros do. It cracked.',
+          captions: ['GOLD!', 'CHAMPION', 'WORLD RECORD', 'PODIUM', 'NUMBER ONE'],
+          review: '"Still tastes like victory." — You' },
+        { key: 'flame', name: 'The Olympic Flame', noun: 'the Olympic flame', emoji: '🔥', size: 320, pulse: true, shake: 1.5, cracks: 7, every: 1.35, maxOpen: 4, drain: 4.1, len: [50, 90],
+          intro: "The Olympic flame is cracking. Don't ask how fire cracks. Just tape it.",
+          captions: ['LIT', 'ON FIRE', 'BURNING BRIGHT', 'LET THE GAMES BEGIN', 'GOLD!'],
+          review: '"Burns brighter than ever. Smells like tape." — The Announcer' },
       ] },
     { id: 'space', name: 'Space Travel', emoji: '🚀', color: '#7b3ff2', bg: 'space', trophy: ['🌠', 'Space Cadet'],
       story: 'NASA picked you for the mission. Not for your skills. You just had the most tape.',
@@ -167,9 +339,13 @@
   ];
 
   // One run goes through every stage in order; each job knows its stage and its number in it (JOB 2-3).
-  DT.LEVELS = DT.STAGES.flatMap((S, s) => S.jobs.map((L, k) => Object.assign(L, { stage: s, no: k + 1 })));
+  DT.LEVELS = DT.STAGES.flatMap((S, s) => S.jobs.map((L, k) => Object.assign(L, { stage: s, no: k + 1, captions: L.captions || S.captions })));
   DT.STAGES.forEach((S) => { S.start = DT.LEVELS.indexOf(S.jobs[0]); });
-  DT.jobLabel = (L) => `${L.stage + 1}-${L.no}`;
+  // Jobs made in the Job Builder (custom: true) belong to no stage.
+  DT.jobLabel = (L) => (L.custom ? 'DIY' : `${L.stage + 1}-${L.no}`);
+
+  // The stage map's last tile, after every real stage: a teaser for the next one.
+  DT.COMING_SOON = { emoji: '🚧', name: 'Coming Soon', note: 'More tape on the way!', toast: '🚧 COMING SOON! THE TAPE IS STILL DRYING.' };
 
   DT.CAPTIONS = {
     fix: ['FIXED IT', 'NAILED IT', 'PROFESSIONAL', 'TRUST ME BRO', 'ENGINEERING', 'PERFECTION', 'STRONK', 'EZ', 'NO NOTES',
@@ -230,6 +406,9 @@
     [10000, 'Certified Duct Tape Technician 🛠️'],
     [20000, 'NASA Engineer (Apollo 13 tier) 🚀'],
     [30000, 'Duct Tape Deity 👑'],
+    [60000, 'Galactic Tape Overlord 🌌'],
+    [120000, 'Multiverse Tape Legend 🌀'],
+    [200000, 'Literally Made Of Tape 🧻'],
   ];
 
   DT.rankFor = (score) => {

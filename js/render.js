@@ -24,10 +24,11 @@
   const inJob = (G) => G.sprite && G.state !== 'title' && G.state !== 'end';
 
   // With Stage Scenery picked, every stage shows its own place: the one being played, or the one open on the stage
-  // map (G.menuStage). Other menus fall back to the garage.
+  // map (G.menuStage). Other menus fall back to the garage. Job Builder jobs bring their own (bg).
   function scene(G) {
     const job = inJob(G);
-    if (job && G.L.fall) return DT.FREEFALL;
+    if (job && G.L.fall) return G.L.fall.sky === 'day' ? DT.SKYFALL : DT.FREEFALL;
+    if (job && G.L.bg) return DT.BACKGROUNDS.find((b) => b.id === G.L.bg);
     const bg = DT.Unlocks.background();
     if (!bg.auto) return bg;
     const s = job ? G.L.stage : G.menuStage, id = s == null ? 'garage' : DT.STAGES[s].bg;
@@ -47,21 +48,22 @@
   }
 
   // Free fall: air streaks rushing up past the job, slowing to a drift once the chute is open.
-  function drawWind(G) {
-    const half = V.w / 2 / V.scale + 40, top = -V.oy / V.scale - 120, span = V.h / V.scale + 240;
-    ctx.save();
-    ctx.strokeStyle = 'rgba(225,240,255,0.3)';
-    ctx.lineWidth = 2.5;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
+  // g is in world units around view (also the Job Builder's preview); wind: how far the air has rushed by.
+  function drawWind(g, view, wind) {
+    const half = view.w / 2 / view.scale + 40, top = -view.oy / view.scale - 120, span = view.h / view.scale + 240;
+    g.save();
+    g.strokeStyle = 'rgba(225,240,255,0.3)';
+    g.lineWidth = 2.5;
+    g.lineCap = 'round';
+    g.beginPath();
     for (let i = 0; i < 24; i++) {
       const x = (DT.hash(i) * 2 - 1) * half, len = 50 + DT.hash(i + 30) * 110;
-      const y = top + span - ((G.wind * (600 + DT.hash(i + 60) * 700) + DT.hash(i + 90) * span) % span);
-      ctx.moveTo(x, y);
-      ctx.lineTo(x, y + len);
+      const y = top + span - ((wind * (600 + DT.hash(i + 60) * 700) + DT.hash(i + 90) * span) % span);
+      g.moveTo(x, y);
+      g.lineTo(x, y + len);
     }
-    ctx.stroke();
-    ctx.restore();
+    g.stroke();
+    g.restore();
   }
 
   function drawAltitude(G) {
@@ -80,10 +82,11 @@
     ctx.fillStyle = '#fff';
     ctx.fillText(ft, -328, -272);
     if (G.state === 'fixed') {
+      const done = G.L.fall.done || 'CHUTE OPEN!';
       ctx.font = `22px ${IMPACT}`;
-      ctx.strokeText('CHUTE OPEN!', -328, -230);
+      ctx.strokeText(done, -328, -230);
       ctx.fillStyle = '#9dff6a';
-      ctx.fillText('CHUTE OPEN!', -328, -230);
+      ctx.fillText(done, -328, -230);
     }
     ctx.restore();
   }
@@ -127,6 +130,7 @@
     ctx.font = `60px ${DT.EMOJI_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#000'; // emoji take the fill's alpha
     bg.decor.forEach(([e, r], i) => {
       ctx.save(); ctx.translate(i < 3 ? -x : x, [-150, -40, 70][i % 3]); ctx.rotate(r); ctx.fillText(e, 0, 0); ctx.restore();
     });
@@ -159,7 +163,8 @@
     ctx.font = `120px ${DT.EMOJI_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('🪚', 0, 0);
+    ctx.fillStyle = '#000';
+    ctx.fillText(G.L.cut.tool, 0, 0);
     ctx.restore();
   }
 
@@ -182,6 +187,7 @@
     ctx.font = `54px ${DT.EMOJI_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
+    ctx.fillStyle = '#000';
     ctx.fillText('👆', ax + (bx - ax) * f, ay + (by - ay) * f);
     ctx.restore();
   }
@@ -200,7 +206,7 @@
     ctx.translate(o.x, o.y);
     ctx.rotate(o.rot);
     ctx.scale(o.sx, o.sy);
-    if (G.chute) drawChute(sp, G.chute);
+    if (G.chute && G.L.fall.canopy !== false) drawChute(sp, G.chute);
     if (G.split) drawSplit(G, sp);
     else spriteDraw(sp);
     for (const c of G.cracks) DT.drawCrack(ctx, c, G.time);
@@ -258,8 +264,17 @@
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rot || 0);
         ctx.font = `${p.size}px ${DT.EMOJI_FONT}`;
+        ctx.fillStyle = '#000';
         ctx.fillText(p.text, 0, 0);
         ctx.restore();
+      } else if (p.kind === 'bubble') {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * (1 + p.age * 0.6), 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.fill();
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
       } else if (p.kind === 'chip') {
         ctx.save();
         ctx.translate(p.x, p.y);
@@ -326,7 +341,7 @@
     const k = V.dpr * V.scale;
     ctx.setTransform(k, 0, 0, k, V.dpr * (V.ox + sx), V.dpr * (V.oy + sy));
     const job = inJob(G), fall = job && G.L.fall;
-    if (fall) drawWind(G);
+    if (fall) drawWind(ctx, V, G.wind);
     else drawDecor();
     if (job) {
       drawPuddle(G);
@@ -343,5 +358,5 @@
     }
   }
 
-  DT.Render = { resize, draw };
+  DT.Render = { resize, draw, wind: drawWind };
 })();

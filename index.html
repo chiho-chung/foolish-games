@@ -42,6 +42,7 @@
           <button class="tape-btn alt" id="btnLevels">🗺️ STAGES</button>
           <button class="tape-btn alt" id="btnStyle">🎨 STYLE</button>
           <button class="tape-btn alt" id="btnTrophies">🏆 TROPHIES</button>
+          <button class="tape-btn alt" id="btnBuilder">🛠️ JOB BUILDER</button>
         </div>
         <p class="how">Drag to rip a strip of tape, let go to <b>SLAP</b> it over the cracks.<br />Fix the thing before it explodes. That's it. That's the game.<br />Pro tip: <b>ONE strip per crack</b> = big COMBO + ★★★★★</p>
         <p class="boot-fail" id="bootFail">😵 The game couldn't start in this browser.<br />Open <b>index.html</b> in Chrome, Edge or Firefox.</p>
@@ -67,7 +68,7 @@
     <section id="screenFixed" class="screen see-through hidden">
       <div class="card">
         <div class="reaction" id="fixedFace" aria-hidden="true"></div>
-        <div class="stamp">FIXED ✔</div>
+        <div class="stamp" id="fixedStamp">FIXED ✔</div>
         <div class="stars" id="stars"></div>
         <div class="star-note" id="starNote"></div>
         <div class="review" id="reviewText"></div>
@@ -116,7 +117,7 @@
           <button class="tape-btn" id="btnResume">RESUME ➜</button>
           <button class="tape-btn alt" id="btnMenuPause">MAIN MENU 🏠</button>
         </div>
-        <p class="pause-note">Main menu ends this run. Your best score is still saved.</p>
+        <p class="pause-note" id="pauseNote">Main menu ends this run. Your best score is still saved.</p>
       </div>
     </section>
 
@@ -205,6 +206,76 @@
       </div>
     </section>
 
+    <section id="screenBuilder" class="screen hidden">
+      <div class="card builder" id="bldCard">
+        <div class="end-title">JOB BUILDER 🛠️</div>
+        <div class="picker-sub bld-intro">Make your own broken thing. Fix it. Show everyone.</div>
+        <div class="bld">
+          <div class="bld-side">
+            <div class="bld-stage">
+              <canvas id="bldCanvas"></canvas>
+              <div class="bld-tag"><span class="bld-label">JOB DIY</span><span class="bld-name" id="bldTag"></span></div>
+            </div>
+            <div class="bld-mine hidden" id="bldMineBox">
+              <div class="bld-head">💾 MY JOBS</div>
+              <div class="bld-mine-row" id="bldMine"></div>
+            </div>
+          </div>
+          <div class="bld-form">
+            <div class="bld-head">1. THE THING</div>
+            <div class="bld-chips" id="bldKinds">
+              <button class="bld-chip" data-kind="emoji">😀 EMOJI</button>
+              <button class="bld-chip" data-kind="image">🖼️ PICTURE</button>
+            </div>
+            <div id="bldEmojiBox">
+              <input class="bld-input bld-emoji" id="bldEmoji" maxlength="16" autocomplete="off" placeholder="Type or paste any emoji" aria-label="Your emoji" />
+              <span class="bld-note">or pick one:</span>
+              <div class="bld-emoji-grid" id="bldEmojiGrid"></div>
+            </div>
+            <div id="bldPicBox" class="hidden">
+              <div class="bld-chips">
+                <button class="bld-chip" id="bldUpload">📁 PICK A PICTURE</button>
+                <label class="bld-check"><input type="checkbox" id="bldCutout" /> ✂️ Cut out the background</label>
+              </div>
+              <input type="file" id="bldFile" accept="image/*" hidden />
+              <p class="bld-note">You can also drop or paste a picture here. A plain or see-through background works best.</p>
+            </div>
+            <label class="bld-slider">SIZE <span aria-hidden="true">🐜</span><input type="range" id="bldSize" min="220" max="360" step="10" /><span aria-hidden="true">🐘</span></label>
+
+            <div class="bld-head">2. MOTION</div>
+            <div class="bld-chips" id="bldMotions"></div>
+            <div class="bld-chips bld-row"><span class="bld-sub">SPEED</span><span class="bld-chips" id="bldSpeeds"></span></div>
+
+            <div class="bld-head">3. DAMAGE</div>
+            <div class="bld-chips" id="bldDamage"></div>
+            <div class="bld-chips" id="bldColors"></div>
+            <div class="bld-chips" id="bldTools"></div>
+
+            <div class="bld-head">4. DIFFICULTY</div>
+            <div class="bld-chips" id="bldDiffs"></div>
+            <label class="bld-slider"><span id="bldCountName">CRACKS</span><input type="range" id="bldCount" min="3" max="10" /><b id="bldCountNo"></b></label>
+
+            <div class="bld-head">5. PLACE</div>
+            <p class="bld-note hidden" id="bldPlaceNote">🪂 Free fall happens in the sky. Pick Stratosphere, Outer Space or Tape Heaven to jump from above the clouds.</p>
+            <div class="bld-bgs" id="bldBgs"></div>
+
+            <div class="bld-head">6. WORDS <button class="bld-chip bld-dice" id="bldDice" title="Random words">🎲 RANDOM</button></div>
+            <label class="bld-field">NAME<input class="bld-input" id="bldName" maxlength="28" autocomplete="off" /></label>
+            <label class="bld-field">WHAT HAPPENED?<input class="bld-input" id="bldIntro" maxlength="90" autocomplete="off" /></label>
+            <label class="bld-field">REVIEW<input class="bld-input" id="bldQuote" maxlength="70" autocomplete="off" /></label>
+            <label class="bld-field">SAID BY<input class="bld-input" id="bldBy" maxlength="24" autocomplete="off" /></label>
+          </div>
+        </div>
+        <div class="end-buttons bld-actions">
+          <button class="tape-btn" id="btnBuildPlay">▶ FIX IT!</button>
+          <button class="tape-btn alt" id="btnBuildSave">💾 SAVE</button>
+          <button class="tape-btn alt" id="btnBuildRandom">🎲 SURPRISE ME</button>
+          <button class="tape-btn alt" id="btnBuildBack">BACK ➜</button>
+        </div>
+        <div class="bld-drop hidden" id="bldDrop">DROP YOUR PICTURE 🖼️</div>
+      </div>
+    </section>
+
     <div id="toolbar">
       <button id="btnSound" class="icon-btn" title="Sound (M)">🔊</button>
       <button id="btnFry" class="icon-btn" title="Deep fry mode">🔥</button>
@@ -231,5 +302,6 @@
   <script src="js/reel.js"></script>
   <script src="js/game.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/builder.js"></script>
 </body>
 </html>

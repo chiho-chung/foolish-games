@@ -2,7 +2,7 @@
   const DT = (window.DT = window.DT || {});
   const { G, Game, Sfx, Trophies, Unlocks, Reel, pick, rand } = DT;
   const $ = (id) => document.getElementById(id);
-  const SCREENS = ['screenTitle', 'screenIntro', 'screenFixed', 'screenStage', 'screenBroken', 'screenEnd', 'screenTrophies', 'screenPause', 'screenLevels', 'screenStyle', 'screenShare'];
+  const SCREENS = ['screenTitle', 'screenIntro', 'screenFixed', 'screenStage', 'screenBroken', 'screenEnd', 'screenTrophies', 'screenPause', 'screenLevels', 'screenStyle', 'screenShare', 'screenBuilder'];
   const FRY = ['😂', '👌', '💯', '🔥', '😳', '🅱️', '👀', '😤'];
 
   const show = (id) => SCREENS.forEach((s) => $(s).classList.toggle('hidden', s !== id));
@@ -46,17 +46,22 @@
     show('screenIntro');
     hud(true);
     const S = DT.STAGES[L.stage], job = `JOB ${DT.jobLabel(L)}`;
-    $('chapterEmoji').textContent = S.emoji;
-    $('introStage').textContent = `STAGE ${L.stage + 1}`;
-    $('introStage').style.background = S.color;
-    $('chapterName').textContent = S.name;
-    $('introStory').textContent = S.story;
-    $('introJob').textContent = `${S.emoji} ${job}` + (G.loop ? ` • LOOP ${G.loop + 1}` : '');
+    if (S) {
+      $('chapterEmoji').textContent = S.emoji;
+      $('introStage').textContent = `STAGE ${L.stage + 1}`;
+      $('introStage').style.background = S.color;
+      $('chapterName').textContent = S.name;
+      $('introStory').textContent = S.story;
+    }
+    $('introJob').textContent = `${S ? S.emoji : '🛠️'} ${job}` + (G.loop ? ` • LOOP ${G.loop + 1}` : '');
     $('introName').textContent = L.name;
     $('introText').textContent = L.intro;
     $('hudJob').textContent = job;
     $('hudName').textContent = L.name;
-    introCard(story);
+    // Job Builder jobs go back to the builder instead of the main menu.
+    for (const id of ['btnMenuPause', 'btnMenuFixed', 'btnMenuBroken']) $(id).textContent = G.custom ? '🛠️ BUILDER' : 'MAIN MENU 🏠';
+    $('pauseNote').textContent = G.custom ? 'Going back to the builder ends this try.' : 'Main menu ends this run. Your best score is still saved.';
+    introCard(story && !!S);
   }
 
   // A stage opens with its story on a card of its own, then the job's intro. Tapping skips ahead.
@@ -83,11 +88,12 @@
   function showFixed(review, rows, stars, extra) {
     show('screenFixed');
     react('screenFixed', 'fixedFace', DT.REACTIONS.fixed[stars], G.L.fixedEmoji || G.L.emoji);
+    $('fixedStamp').textContent = DT.STAGES[G.L.stage]?.heal ? 'HEALED ✔' : 'FIXED ✔';
     $('stars').innerHTML = `<span class="on">${'★'.repeat(stars)}</span><span class="off">${'★'.repeat(5 - stars)}</span>`;
     $('starNote').textContent = DT.STAR_NOTES[stars] + (extra ? ` (${extra} extra strip${extra > 1 ? 's' : ''})` : '');
     $('reviewText').textContent = review;
     $('tally').innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
-    $('btnNext').textContent = Game.isLastLevel() ? 'CLAIM YOUR GLORY 👑' : Game.isStageEnd() ? 'STAGE CLEAR! ➜' : 'NEXT JOB ➜';
+    $('btnNext').textContent = G.custom ? '🔁 FIX IT AGAIN' : Game.isLastLevel() ? 'CLAIM YOUR GLORY 👑' : Game.isStageEnd() ? 'STAGE CLEAR! ➜' : 'NEXT JOB ➜';
     $('btnShareFix').classList.toggle('hidden', !Reel.last());
   }
 
@@ -111,7 +117,7 @@
     show('screenBroken');
     react('screenBroken', 'brokenFace', G.lives <= 1 ? DT.REACTIONS.lastLife : DT.REACTIONS.broken, G.L.emoji);
     $('failTitle').textContent = pick(DT.CAPTIONS.fail);
-    $('failSub').textContent = `${sub} ${G.lives} tape roll${G.lives === 1 ? '' : 's'} left.`;
+    $('failSub').textContent = `${sub} ` + (G.custom ? 'Unlimited tape in the Job Builder. 🧻' : `${G.lives} tape roll${G.lives === 1 ? '' : 's'} left.`);
   }
 
   // Returns the best score from before this run. A run quit from the menu still counts.
@@ -166,13 +172,16 @@
     else if (G.state === 'paused') resumeGame();
   }
 
+  // Job Builder jobs leave to the builder; their scores aren't runs, so they never count as a best score.
   function goToTitle() {
+    const custom = G.custom;
     clearTimeout(introTimer);
-    saveBest();
+    if (!custom) saveBest();
     Game.toTitle();
     combo(0);
     hud(false);
     G.menuStage = null;
+    if (custom) return DT.Builder.open();
     updateTitle();
     show('screenTitle');
   }
@@ -287,9 +296,20 @@
     $('levelsTitle').textContent = S ? `${S.emoji} ${S.name.toUpperCase()}` : 'PICK A STAGE 🗺️';
     $('levelsSub').textContent = S ? S.story : 'Every stage is a new story. Fix all its jobs to open the next one.';
     $('btnLevelsBack').textContent = S ? '◀ ALL STAGES' : 'BACK ➜';
-    $('levelGrid').classList.toggle('stages', !S);
-    $('levelGrid').innerHTML = S ? S.jobs.map((L, k) => jobTile(L, S.start + k)).join('') : DT.STAGES.map(stageTile).join('');
-    $('levelGrid').scrollTop = 0;
+    const grid = $('levelGrid');
+    grid.classList.toggle('stages', !S);
+    grid.innerHTML = S ? S.jobs.map((L, k) => jobTile(L, S.start + k)).join('') : DT.STAGES.map(stageTile).join('') + soonTile();
+    grid.scrollTop = 0;
+    if (!S) {
+      const tile = grid.children[DT.LEVELS[Unlocks.continueAt()].stage];
+      grid.scrollTop = tile.offsetTop - (grid.clientHeight - tile.offsetHeight) / 2;
+    }
+  }
+
+  function soonTile() {
+    const C = DT.COMING_SOON;
+    return `<button class="level stage soon" data-soon="1"><span class="lv-emoji">${C.emoji}</span>`
+      + `<span class="lv-no">STAGE ${DT.STAGES.length + 1}</span><span class="lv-name">${C.name}</span><span class="lv-lock">${C.note}</span></button>`;
   }
 
   function stageTile(S, s) {
@@ -321,6 +341,7 @@
     if (!tile) return;
     Sfx.init();
     Sfx.boing();
+    if (tile.dataset.soon) return toast(DT.COMING_SOON.toast);
     if (tile.dataset.s) {
       const s = Number(tile.dataset.s);
       if (!Unlocks.stageOpen(s)) return toast(`🔒 CLEAR ${DT.STAGES[s - 1].name.toUpperCase()} FIRST`);
@@ -595,7 +616,7 @@
     fn();
   });
   onClick('btnPlay', () => Game.newGame(Unlocks.continueAt()));
-  onClick('btnNext', () => (Game.isStageEnd() ? showStageClear() : Game.nextLevel()));
+  onClick('btnNext', () => (G.custom ? Game.retry() : Game.isStageEnd() ? showStageClear() : Game.nextLevel()));
   onClick('btnNextStage', Game.nextLevel);
   onClick('btnStageMap', () => {
     const next = G.L.stage + 1;
@@ -633,6 +654,7 @@
   onClick('btnTrophyBack', () => show(trophyFrom));
   onClick('btnLevels', showLevels);
   onClick('btnStyle', showStyle);
+  onClick('btnBuilder', () => DT.Builder.open());
   onClick('btnLevelsBack', levelsBack);
   onClick('btnStyleBack', () => show('screenTitle'));
   onClick('btnPause', pauseGame);
@@ -664,11 +686,12 @@
   window.addEventListener('blur', () => Game.pointerCancel());
 
   window.addEventListener('keydown', (e) => {
-    if (e.repeat) return;
+    if (e.repeat || e.target.closest?.('input, textarea, select')) return; // typing a job name in the builder
     if (e.key === 'm' || e.key === 'M') toggleSound();
-    const menu = ['screenTrophies', 'screenLevels', 'screenStyle', 'screenShare'].find((id) => !$(id).classList.contains('hidden'));
+    const menu = ['screenTrophies', 'screenLevels', 'screenStyle', 'screenShare', 'screenBuilder'].find((id) => !$(id).classList.contains('hidden'));
     if (e.key === 'Escape' && menu === 'screenShare') closeShare();
     else if (e.key === 'Escape' && menu === 'screenLevels') levelsBack();
+    else if (e.key === 'Escape' && menu === 'screenBuilder') DT.Builder.close();
     else if (e.key === 'Escape' && menu) show(menu === 'screenTrophies' ? trophyFrom : 'screenTitle');
     else if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') togglePause();
     if (e.key === 'Enter' || e.key === ' ') {
@@ -680,7 +703,7 @@
   });
 
   // ---------- boot ----------
-  DT.UI = { showIntro, showFixed, showBroken, showEnd, combo, flashFry, toast, trophyPop };
+  DT.UI = { show, preview, showIntro, showFixed, showBroken, showEnd, combo, flashFry, toast, trophyPop };
   window.addEventListener('resize', DT.Render.resize);
   DT.Render.resize();
   show('screenTitle');

@@ -43,15 +43,21 @@
     return { cx, cy, w, h, solid, interior };
   }
 
-  function buildSprite(emoji, size) {
+  // src: an emoji, or a picture (a canvas or loaded image) whose longest side becomes `size`.
+  function buildSprite(src, size) {
     const D = Math.ceil(size * 1.5), W = D * K;
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = W;
     const g = canvas.getContext('2d', { willReadFrequently: true });
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = `${size * K}px ${EMOJI_FONT}`;
-    g.fillText(emoji, W / 2, W / 2);
+    if (typeof src === 'string') {
+      g.font = `${size * K}px ${EMOJI_FONT}`;
+      g.fillText(src, W / 2, W / 2);
+    } else {
+      const iw = src.naturalWidth || src.width, ih = src.naturalHeight || src.height, s = (size * K) / Math.max(iw, ih);
+      g.drawImage(src, W / 2 - (iw * s) / 2, W / 2 - (ih * s) / 2, iw * s, ih * s);
+    }
     let info = analyze(g.getImageData(0, 0, W, W).data, W);
     if (!info || info.interior.length < 30) {
       // No emoji font? Fix a cardboard box instead.

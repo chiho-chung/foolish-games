@@ -9,7 +9,7 @@
 
   const G = (DT.G = {
     state: 'title', levelIndex: 0, loop: 0, score: 0, lives: 3, time: 0,
-    L: null, sprite: null, spriteFixed: null, healed: false, hideObject: false,
+    L: null, custom: null, sprite: null, spriteFixed: null, healed: false, hideObject: false,
     cracks: [], strips: [], particles: [], popups: [], frags: [],
     preview: null, split: null, puddle: null,
     pointer: { sx: 0, sy: 0, type: 'mouse', inside: false },
@@ -55,7 +55,7 @@
 
   // ---------- level flow ----------
   function levelDef() {
-    const L = { ...DT.LEVELS[G.levelIndex] }, m = 1 + G.loop * 0.35;
+    const L = { ...(G.custom || DT.LEVELS[G.levelIndex]) }, m = 1 + G.loop * 0.35;
     if (L.cracks) {
       L.cracks += G.loop * 2;
       L.every /= m;
@@ -72,7 +72,7 @@
   // story: open with the stage's story (a run or a new stage starts here), not just the job's own intro.
   function startLevel(story = false) {
     const L = (G.L = levelDef());
-    G.sprite = DT.buildSprite(L.emoji, L.size);
+    G.sprite = DT.buildSprite(L.image || L.emoji, L.size);
     G.spriteFixed = L.fixedEmoji ? DT.buildSprite(L.fixedEmoji, L.size) : null;
     Object.assign(G, {
       cracks: [], strips: [], frags: [], particles: [], popups: [], preview: null,
@@ -93,14 +93,28 @@
   function beginPlay() {
     if (G.state !== 'intro') return;
     G.state = 'play';
-    R.start({ jobNo: DT.jobLabel(G.L), name: G.L.name, noun: G.L.noun || G.L.name, review: G.L.review });
+    R.start({ jobNo: DT.jobLabel(G.L), name: G.L.name, noun: G.L.noun || G.L.name, review: G.L.review, word: fixedWord(G.L) });
     if (G.L.tip) popup(G.L.tip, 0, 172, { size: 28, color: '#ffe14d', life: 3.6, vy: 0, rot: 0 });
   }
 
+  const fixedWord = (L) => (DT.STAGES[L.stage]?.heal ? 'HEALED!' : 'FIXED!');
+
   function newGame(start = 0) {
-    Object.assign(G, { score: 0, lives: 3, levelIndex: start, startIndex: start, loop: 0, stageFlawless: false, stats: freshStats() });
+    Object.assign(G, { custom: null, score: 0, lives: 3, levelIndex: start, startIndex: start, loop: 0, stageFlawless: false, stats: freshStats() });
     R.clear();
     startLevel(true);
+  }
+
+  // A job from the Job Builder: played on its own, saves no stars, and every try starts fresh with tape to spare.
+  function playCustom(L) {
+    Object.assign(G, { custom: L, score: 0, lives: 3, levelIndex: -1, startIndex: -1, loop: 0, stageFlawless: false, stats: freshStats() });
+    R.clear();
+    startLevel();
+  }
+
+  function retry() {
+    if (G.custom) playCustom(G.custom);
+    else startLevel();
   }
 
   function nextLevel() {
@@ -148,13 +162,18 @@
     const integrityBonus = Math.round(G.integrity) * 5;
     G.score += tapeBonus + integrityBonus;
     if (!extra) G.stats.perfect++;
-    U.recordStars(G.levelIndex, stars);
     R.success({ stars, gained: tapeBonus + integrityBonus, score: G.score, rank: DT.rankFor(G.score) });
-    T.unlock(L.key);
-    if (U.stageCleared(L.stage)) T.unlock(`stage_${DT.STAGES[L.stage].id}`);
-    // Perfectionist: ★★★★★ on every job of a stage, played in one run from its first job.
-    G.stageFlawless = (L.no === 1 || G.stageFlawless) && !extra;
-    if (G.stageFlawless && L.no === DT.STAGES[L.stage].jobs.length) T.unlock('perfect_run');
+    if (G.custom) {
+      T.unlock('diy');
+      if (L.photo) T.unlock('selfie');
+    } else {
+      U.recordStars(G.levelIndex, stars);
+      T.unlock(L.key);
+      if (U.stageCleared(L.stage)) T.unlock(`stage_${DT.STAGES[L.stage].id}`);
+      // Perfectionist: ★★★★★ on every job of a stage, played in one run from its first job.
+      G.stageFlawless = (L.no === 1 || G.stageFlawless) && !extra;
+      if (G.stageFlawless && L.no === DT.STAGES[L.stage].jobs.length) T.unlock('perfect_run');
+    }
     if (!extra) T.unlock('five_star');
     if (G.integrity < 5) T.unlock('fine');
     if (G.levelStrips >= par * 3) T.unlock('overkill');
@@ -166,7 +185,8 @@
       for (const p of G.popups) if (p.y < -120) p.age = Math.max(p.age, p.life * 0.72); // fade out of the chute's way
     }
     G.obj.sq = 0.12;
-    popup('FIXED!', 0, L.fall ? 150 : -190, { size: 72, color: '#9dff6a', life: 1.6 });
+    popup(fixedWord(L), 0, L.fall ? 150 : -190, { size: 72, color: '#9dff6a', life: 1.6 });
+    if (DT.STAGES[L.stage]?.heal) emojiBurst(G.obj.x, G.obj.y - 30, ['💚', '💖', '❤️', '🩹', '✨']);
     const colors = ['#ff3df2', '#3dff6e', '#3dd5ff', '#fff23d', '#ff8a3d'];
     [...C.doge].sort(() => Math.random() - 0.5).slice(0, 4).forEach((t, i) => {
       popup(t, (i % 2 ? 1 : -1) * rand(150, 290), rand(-170, 110), { size: rand(26, 38), color: pick(colors), comic: true, life: 2.4, vy: -8 });
@@ -187,7 +207,7 @@
     G.state = 'broken';
     G.preview = null;
     Sfx.ripStop();
-    G.lives--;
+    if (!G.custom) G.lives--;
     G.stats.broken++;
     G.combo = 0;
     UI().combo(0);
@@ -216,44 +236,57 @@
 
   // ---------- per-frame update ----------
   function animateObject(dt) {
-    const L = G.L, o = G.obj, t = G.time;
-    if (L.fall) freeFall(dt);
-    else {
+    if (G.L.fall) freeFall(dt);
+    const shake = G.state === 'play' && G.integrity < 35 ? (35 - G.integrity) / 7 : 0;
+    pose(G.L, G.obj, G.time, dt, { chute: G.chute, healed: G.healed, shake });
+  }
+
+  // Where a job's motion puts its object at time t (the Job Builder's preview moves with this too).
+  // chute: how far the free-fall chute is open, 0..1. shake: jitter on top of the job's own.
+  function pose(L, o, t, dt, { chute = 0, healed = false, shake = 0 } = {}) {
+    if (L.fall) {
+      // sways like a skydiver until the chute opens
+      const calm = 1 - chute;
+      o.x = Math.sin(t * 0.8) * 34 * calm;
+      o.y = OBJ_Y - 12 - 10 * chute + Math.sin(t * 2.3) * 8 * calm;
+      o.rot = Math.sin(t * 1.4) * 0.2 * calm + Math.sin(t * 1.1) * 0.04 * chute;
+    } else {
       o.x = L.move ? Math.sin(t * L.move.speed) * L.move.amp : 0;
       o.y = OBJ_Y + Math.sin(t * 2) * 4;
       if (L.spin) o.rot += L.spin * dt;
       if (L.sway) o.rot = Math.sin(t * L.sway.speed) * L.sway.amp;
-      if (L.bounce) hop(L.bounce);
+      if (L.bounce) hop(o, t, L.bounce);
+      if (L.float) {
+        o.y = OBJ_Y - 12 + Math.sin(t * L.float.speed) * L.float.h;
+        if (!L.sway && !L.spin) o.rot = Math.sin(t * L.float.speed * 0.6) * 0.07;
+      }
     }
-    let shake = L.shake || 0;
-    if (G.state === 'play' && G.integrity < 35) shake += (35 - G.integrity) / 7;
+    shake += L.shake || 0;
     if (shake) { o.x += rand(-shake, shake); o.y += rand(-shake, shake); }
     o.sq *= Math.pow(0.0005, dt);
-    o.pulse = L.pulse && !G.healed ? 1 + Math.max(0, Math.sin(t * 7)) * 0.04 : 1;
+    o.pulse = L.pulse && !healed ? 1 + Math.max(0, Math.sin(t * 7)) * 0.04 : 1;
     o.sx = o.pulse * (1 + o.sq);
     o.sy = o.pulse * (1 - o.sq);
   }
 
   // Hops along the bench and squashes on every landing.
-  function hop(B) {
-    const o = G.obj, ph = (G.time * B.speed) % Math.PI;
+  function hop(o, t, B) {
+    const ph = (t * B.speed) % Math.PI;
     if (ph < o.hop) o.sq = Math.max(o.sq, 0.14);
     o.hop = ph;
     o.y = OBJ_Y - Math.sin(ph) * B.h;
   }
 
-  // Sways like a skydiver while the altimeter winds down with every sealed crack.
-  // Once fixed, the chute opens: the swaying dies down and the air streaks slow to a drift.
+  // The altimeter winds down with every sealed crack (or strip across the gap).
+  // Once fixed, the chute opens and the air streaks slow to a drift.
   function freeFall(dt) {
-    const L = G.L, F = L.fall, o = G.obj, t = G.time;
+    const F = G.L.fall;
     if (G.state === 'fixed') G.chute = Math.min(1, G.chute + dt * 2.2);
-    const calm = 1 - G.chute, sealed = Math.min(L.cracks, G.cracks.filter((c) => c.fixed).length);
-    const goal = G.state === 'fixed' ? F.chute : F.from - ((F.from - F.chute) * sealed) / L.cracks;
+    const total = G.split ? G.split.need : G.L.cracks;
+    const sealed = G.split ? G.split.binds : Math.min(total, G.cracks.filter((c) => c.fixed).length);
+    const goal = G.state === 'fixed' ? F.chute : F.from - ((F.from - F.chute) * sealed) / total;
     G.alt += (goal - G.alt) * Math.min(1, dt * 2.5);
     G.wind += dt * (1 - 0.85 * G.chute);
-    o.x = Math.sin(t * 0.8) * 34 * calm;
-    o.y = OBJ_Y - 12 - 10 * G.chute + Math.sin(t * 2.3) * 8 * calm;
-    o.rot = Math.sin(t * 1.4) * 0.2 * calm + Math.sin(t * 1.1) * 0.04 * G.chute;
   }
 
   function spawnCrack() {
@@ -297,6 +330,10 @@
     let wx = nx * cr - ny * sr, wy = nx * sr + ny * cr;
     if (wx * (w.x - G.obj.x) + wy * (w.y - G.obj.y) < 0) { wx = -wx; wy = -wy; }
     const sp = rand(120, 240);
+    if (G.L.bubbles) {
+      G.particles.push({ kind: 'bubble', x: w.x, y: w.y, vx: wx * sp * 0.6, vy: wy * sp * 0.6, g: -260, drag: 0.15, life: rand(0.9, 1.5), age: 0, size: rand(3, 6), color: G.L.gas });
+      return;
+    }
     if (G.L.gas) {
       G.particles.push({ kind: 'puff', x: w.x, y: w.y, vx: wx * sp * 1.3, vy: wy * sp * 1.3, g: -30, drag: 0.03, life: rand(0.5, 0.9), age: 0, size: rand(3, 6), color: G.L.gas });
       return;
@@ -356,12 +393,12 @@
       S.saw -= dt;
       if (Math.random() < dt * 25) {
         const w = localToWorld(rand(-6, 6), -G.sprite.h / 2 + (1 - Math.max(0, S.saw) / S.sawMax) * G.sprite.h);
-        G.particles.push({ kind: 'dust', x: w.x, y: w.y, vx: rand(-90, 90), vy: rand(-90, 10), g: 300, life: 0.8, age: 0, size: rand(2, 4), color: '#e0c08a' });
+        G.particles.push({ kind: 'dust', x: w.x, y: w.y, vx: rand(-90, 90), vy: rand(-90, 10), g: 300, life: 0.8, age: 0, size: rand(2, 4), color: L.cut.dust });
       }
       if (S.saw <= 0) {
         S.saw = 0;
         S.gap = S.target = 16;
-        popup('I SAWED THIS BOAT IN HALF!', 0, -205, { size: 40, life: 2 });
+        popup(L.cut.line, 0, -205, { size: 40, life: 2 });
         Sfx.boom();
         G.shake = 16;
       }
@@ -513,10 +550,10 @@
     Sfx.ding(G.combo);
     UI().combo(G.combo);
     if (S.binds >= S.need) {
-      popup("THAT'S A LOT OF DAMAGE!", 0, -205, { size: 42, color: '#ffe14d', life: 2.2 });
+      popup(G.L.cut.done, 0, -205, { size: 42, color: '#ffe14d', life: 2.2 });
       Sfx.airhorn();
       UI().flashFry();
-      emojiBurst(0, -40, ['🚤', '💯', '🔥', '😂']);
+      emojiBurst(0, -40, [G.L.emoji, '💯', '🔥', '😂']);
     }
   }
 
@@ -604,11 +641,11 @@
 
   function toTitle() {
     pointerCancel();
-    Object.assign(G, { state: 'title', particles: [], popups: [], frags: [], combo: 0, shake: 0, hot: false });
+    Object.assign(G, { state: 'title', custom: null, particles: [], popups: [], frags: [], combo: 0, shake: 0, hot: false });
   }
 
   DT.Game = {
-    update, newGame, nextLevel, retry: startLevel, endless, beginPlay, pause, resume, toTitle,
+    update, newGame, playCustom, nextLevel, retry, endless, beginPlay, pause, resume, toTitle, pose,
     pointerDown, pointerMove, pointerUp, pointerCancel,
     isLastLevel: () => G.levelIndex + 1 >= DT.LEVELS.length,
     isStageEnd: () => DT.LEVELS[G.levelIndex + 1]?.no === 1,
