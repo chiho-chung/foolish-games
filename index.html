@@ -13,12 +13,12 @@
 
     <div id="hud" class="hidden">
       <div class="hud-left">
-        <button id="btnPause" class="icon-btn pause-btn" title="Pause (Esc)" aria-label="Pause">II</button>
+        <button id="btnPause" class="icon-btn pause-btn" title="Pause (Esc)" aria-label="Pause" data-i18n-attr="title aria-label">II</button>
         <div class="hud-job" id="hudJob">JOB 1-1</div>
         <div class="hud-name meme" id="hudName"></div>
       </div>
       <div class="hud-center">
-        <div class="bar"><div class="bar-fill" id="integrityFill"></div><span class="bar-label">INTEGRITY</span></div>
+        <div class="bar"><div class="bar-fill" id="integrityFill"></div><span class="bar-label" data-i18n>INTEGRITY</span></div>
         <div class="hud-task meme" id="hudTask"></div>
       </div>
       <div class="hud-right">
@@ -33,18 +33,18 @@
       <div class="title-wrap">
         <div class="roll"><div class="roll-tail"></div><div class="roll-big"></div></div>
         <h1 class="title">
-          <span class="t1 meme">DUCT TAPE</span>
-          <span class="t2">FIXES EVERYTHING™</span>
+          <span class="t1 meme" data-i18n>DUCT TAPE</span>
+          <span class="t2" data-i18n>FIXES EVERYTHING™</span>
         </h1>
-        <p class="tagline meme">If you can't fix it with duct tape,<br />you didn't use enough duct tape.</p>
+        <p class="tagline meme" data-i18n-html>If you can't fix it with duct tape,<br />you didn't use enough duct tape.</p>
         <button class="tape-btn" id="btnPlay">START FIXING</button>
         <div class="title-buttons">
-          <button class="tape-btn alt" id="btnLevels">🗺️ STAGES</button>
-          <button class="tape-btn alt" id="btnStyle">🎨 STYLE</button>
+          <button class="tape-btn alt" id="btnLevels" data-i18n>🗺️ STAGES</button>
+          <button class="tape-btn alt" id="btnStyle" data-i18n>🎨 STYLE</button>
           <button class="tape-btn alt" id="btnTrophies">🏆 TROPHIES</button>
-          <button class="tape-btn alt" id="btnBuilder">🛠️ JOB BUILDER</button>
+          <button class="tape-btn alt" id="btnBuilder" data-i18n>🛠️ JOB BUILDER</button>
         </div>
-        <p class="how">Drag to rip a strip of tape, let go to <b>SLAP</b> it over the cracks.<br />Fix the thing before it explodes. That's it. That's the game.<br />Pro tip: <b>ONE strip per crack</b> = big COMBO + ★★★★★</p>
+        <p class="how" data-i18n-html>Drag to rip a strip of tape, let go to <b>SLAP</b> it over the cracks.<br />Fix the thing before it explodes. That's it. That's the game.<br />Pro tip: <b>ONE strip per crack</b> = big COMBO + ★★★★★</p>
         <p class="boot-fail" id="bootFail">😵 The game couldn't start in this browser.<br />Open <b>index.html</b> in Chrome, Edge or Firefox.</p>
       </div>
     </section>
@@ -55,13 +55,13 @@
         <div class="intro-stage" id="introStage"></div>
         <div class="intro-name meme" id="chapterName"></div>
         <div class="intro-story" id="introStory"></div>
-        <div class="intro-skip">tap to continue</div>
+        <div class="intro-skip" data-i18n>tap to continue</div>
       </div>
       <div class="intro-card" id="introJobCard">
         <div class="intro-job" id="introJob"></div>
         <div class="intro-name meme" id="introName"></div>
         <div class="intro-text" id="introText"></div>
-        <div class="intro-skip">tap to start</div>
+        <div class="intro-skip" data-i18n>tap to start</div>
       </div>
     </section>
 
@@ -75,7 +75,7 @@
         <table class="tally" id="tally"></table>
         <div class="end-buttons">
           <button class="tape-btn" id="btnNext">NEXT JOB ➜</button>
-          <button class="tape-btn alt" id="btnShareFix">📸 SHARE</button>
+          <button class="tape-btn alt" id="btnShareFix" data-i18n>📸 SHARE</button>
           <button class="tape-btn alt" id="btnMenuFixed">MAIN MENU 🏠</button>
         </div>
       </div>
@@ -84,14 +84,14 @@
     <section id="screenStage" class="screen see-through hidden">
       <div class="card stage-clear">
         <div class="reaction" id="stageFace" aria-hidden="true"></div>
-        <div class="stamp">STAGE CLEAR ✔</div>
+        <div class="stamp" data-i18n>STAGE CLEAR ✔</div>
         <div class="end-title" id="stageName"></div>
         <div class="review" id="stageOutro"></div>
         <table class="tally" id="stageTally"></table>
         <div class="end-buttons">
           <button class="tape-btn" id="btnNextStage">NEXT STAGE ➜</button>
-          <button class="tape-btn alt" id="btnStageMap">🗺️ STAGE MAP</button>
-          <button class="tape-btn alt" id="btnMenuStage">MAIN MENU 🏠</button>
+          <button class="tape-btn alt" id="btnStageMap" data-i18n>🗺️ STAGE MAP</button>
+          <button class="tape-btn alt" id="btnMenuStage" data-i18n>MAIN MENU 🏠</button>
         </div>
       </div>
     </section>
@@ -102,7 +102,7 @@
         <div class="big-fail" id="failTitle">SKILL ISSUE</div>
         <div class="fail-sub" id="failSub"></div>
         <div class="end-buttons">
-          <button class="tape-btn" id="btnRetry">TRY AGAIN (MORE TAPE)</button>
+          <button class="tape-btn" id="btnRetry" data-i18n>TRY AGAIN (MORE TAPE)</button>
           <button class="tape-btn alt" id="btnMenuBroken">MAIN MENU 🏠</button>
         </div>
       </div>
@@ -111,10 +111,10 @@
     <section id="screenPause" class="screen hidden">
       <div class="card">
         <div class="reaction zzz" aria-hidden="true">😴</div>
-        <div class="end-title">PAUSED</div>
+        <div class="end-title" data-i18n>PAUSED</div>
         <div class="fail-sub" id="pauseSub"></div>
         <div class="end-buttons">
-          <button class="tape-btn" id="btnResume">RESUME ➜</button>
+          <button class="tape-btn" id="btnResume" data-i18n>RESUME ➜</button>
           <button class="tape-btn alt" id="btnMenuPause">MAIN MENU 🏠</button>
         </div>
         <p class="pause-note" id="pauseNote">Main menu ends this run. Your best score is still saved.</p>
@@ -129,20 +129,20 @@
         <ul class="end-stats" id="endStats"></ul>
         <div class="end-buttons">
           <button class="tape-btn" id="btnAgain">PLAY AGAIN</button>
-          <button class="tape-btn alt hidden" id="btnLoop">ENDLESS MODE ➜</button>
+          <button class="tape-btn alt hidden" id="btnLoop" data-i18n>ENDLESS MODE ➜</button>
           <button class="tape-btn alt" id="btnShare">COPY BRAG 📋</button>
           <button class="tape-btn alt" id="btnTrophiesEnd">🏆 TROPHIES</button>
-          <button class="tape-btn alt" id="btnMenuEnd">MAIN MENU 🏠</button>
+          <button class="tape-btn alt" id="btnMenuEnd" data-i18n>MAIN MENU 🏠</button>
         </div>
       </div>
     </section>
 
     <section id="screenTrophies" class="screen hidden">
       <div class="card trophy-case">
-        <div class="end-title">TROPHY CASE 🏆</div>
+        <div class="end-title" data-i18n>TROPHY CASE 🏆</div>
         <div class="trophy-count" id="trophyCount"></div>
         <div class="trophy-grid" id="trophyGrid"></div>
-        <button class="tape-btn" id="btnTrophyBack">BACK ➜</button>
+        <button class="tape-btn" id="btnTrophyBack" data-i18n>BACK ➜</button>
       </div>
     </section>
 
@@ -157,134 +157,143 @@
 
     <section id="screenStyle" class="screen hidden">
       <div class="card picker">
-        <div class="end-title">PICK YOUR DRIP 🎨</div>
-        <div class="picker-sub">Fix jobs and earn trophies to unlock more.</div>
+        <div class="end-title" data-i18n>PICK YOUR DRIP 🎨</div>
+        <div class="picker-sub" data-i18n>Fix jobs and earn trophies to unlock more.</div>
         <div class="style-scroll">
-          <div class="style-head">BACKGROUND</div>
+          <div class="style-head" data-i18n>BACKGROUND</div>
           <div class="style-grid" id="bgGrid"></div>
-          <div class="style-head">TAPE</div>
+          <div class="style-head" data-i18n>TAPE</div>
           <div class="style-grid" id="tapeGrid"></div>
         </div>
-        <button class="tape-btn" id="btnStyleBack">BACK ➜</button>
+        <button class="tape-btn" id="btnStyleBack" data-i18n>BACK ➜</button>
       </div>
     </section>
 
     <section id="screenShare" class="screen hidden">
       <div class="card share-card">
-        <div class="end-title">SHOW IT OFF 📸</div>
+        <div class="end-title" data-i18n>SHOW IT OFF 📸</div>
         <div class="share-media">
           <div class="share-col">
-            <div class="share-head">📷 PIC</div>
-            <div class="share-preview pic"><img id="shareShot" alt="Your fixed job" /></div>
+            <div class="share-head" data-i18n>📷 PIC</div>
+            <div class="share-preview pic"><img id="shareShot" alt="Your fixed job" data-i18n-attr="alt" /></div>
             <div class="share-row">
-              <button class="sbtn x" id="shareX" title="Post the pic on X">X</button>
-              <button class="sbtn fb" id="shareFb" title="Post the pic on Facebook">Facebook</button>
-              <button class="sbtn save" id="btnSaveShot" title="Save the pic">⬇ SAVE PIC</button>
+              <button class="sbtn x" id="shareX" title="Post the pic on X" data-i18n-attr="title">X</button>
+              <button class="sbtn fb" id="shareFb" title="Post the pic on Facebook" data-i18n-attr="title">Facebook</button>
+              <button class="sbtn save" id="btnSaveShot" title="Save the pic" data-i18n data-i18n-attr="title">⬇ SAVE PIC</button>
             </div>
           </div>
           <div class="share-col">
-            <div class="share-head">🎬 REEL</div>
+            <div class="share-head" data-i18n>🎬 REEL</div>
             <div class="share-preview reel">
               <video id="shareReel" muted loop playsinline></video>
               <div class="reel-wait" id="reelWait"></div>
               <div class="reel-sound hidden" id="reelSound">🔇 tap for sound</div>
             </div>
             <div class="share-row">
-              <button class="sbtn tt" id="shareTt" title="Post the reel on TikTok">TikTok</button>
-              <button class="sbtn yt" id="shareYt" title="Post the reel on YouTube Shorts">▶&#xFE0E; YouTube</button>
-              <button class="sbtn save" id="btnSaveReel" title="Save the reel">⬇ SAVE REEL</button>
+              <button class="sbtn tt" id="shareTt" title="Post the reel on TikTok" data-i18n-attr="title">TikTok</button>
+              <button class="sbtn yt" id="shareYt" title="Post the reel on YouTube Shorts" data-i18n-attr="title">▶&#xFE0E; YouTube</button>
+              <button class="sbtn save" id="btnSaveReel" title="Save the reel" data-i18n data-i18n-attr="title">⬇ SAVE REEL</button>
             </div>
           </div>
         </div>
         <p class="share-caption"><span id="shareCaption"></span></p>
         <div class="share-actions">
-          <button class="tape-btn alt" id="shareCopy">📋 COPY CAPTION</button>
-          <button class="tape-btn alt hidden" id="shareMore">📤 MORE APPS</button>
+          <button class="tape-btn alt" id="shareCopy" data-i18n>📋 COPY CAPTION</button>
+          <button class="tape-btn alt hidden" id="shareMore" data-i18n>📤 MORE APPS</button>
         </div>
         <p class="share-hint" id="shareHint"></p>
-        <button class="tape-btn" id="btnShareBack">BACK ➜</button>
+        <button class="tape-btn" id="btnShareBack" data-i18n>BACK ➜</button>
       </div>
     </section>
 
     <section id="screenBuilder" class="screen hidden">
       <div class="card builder" id="bldCard">
-        <div class="end-title">JOB BUILDER 🛠️</div>
-        <div class="picker-sub bld-intro">Make your own broken thing. Fix it. Show everyone.</div>
+        <div class="end-title" data-i18n>JOB BUILDER 🛠️</div>
+        <div class="picker-sub bld-intro" data-i18n>Make your own broken thing. Fix it. Show everyone.</div>
         <div class="bld">
           <div class="bld-side">
             <div class="bld-stage">
               <canvas id="bldCanvas"></canvas>
-              <div class="bld-tag"><span class="bld-label">JOB DIY</span><span class="bld-name" id="bldTag"></span></div>
+              <div class="bld-tag"><span class="bld-label" data-i18n>JOB DIY</span><span class="bld-name" id="bldTag"></span></div>
             </div>
             <div class="bld-mine hidden" id="bldMineBox">
-              <div class="bld-head">💾 MY JOBS</div>
+              <div class="bld-head" data-i18n>💾 MY JOBS</div>
               <div class="bld-mine-row" id="bldMine"></div>
             </div>
           </div>
           <div class="bld-form">
-            <div class="bld-head">1. THE THING</div>
+            <div class="bld-head" data-i18n>1. THE THING</div>
             <div class="bld-chips" id="bldKinds">
-              <button class="bld-chip" data-kind="emoji">😀 EMOJI</button>
-              <button class="bld-chip" data-kind="image">🖼️ PICTURE</button>
+              <button class="bld-chip" data-kind="emoji" data-i18n>😀 EMOJI</button>
+              <button class="bld-chip" data-kind="image" data-i18n>🖼️ PICTURE</button>
             </div>
             <div id="bldEmojiBox">
-              <input class="bld-input bld-emoji" id="bldEmoji" maxlength="16" autocomplete="off" placeholder="Type or paste any emoji" aria-label="Your emoji" />
-              <span class="bld-note">or pick one:</span>
+              <input class="bld-input bld-emoji" id="bldEmoji" maxlength="16" autocomplete="off" placeholder="Type or paste any emoji" aria-label="Your emoji" data-i18n-attr="placeholder aria-label" />
+              <span class="bld-note" data-i18n>or pick one:</span>
               <div class="bld-emoji-grid" id="bldEmojiGrid"></div>
             </div>
             <div id="bldPicBox" class="hidden">
               <div class="bld-chips">
                 <button class="bld-chip" id="bldUpload">📁 PICK A PICTURE</button>
-                <label class="bld-check"><input type="checkbox" id="bldCutout" /> ✂️ Cut out the background</label>
+                <label class="bld-check"><input type="checkbox" id="bldCutout" /> <span data-i18n>✂️ Cut out the background</span></label>
               </div>
               <input type="file" id="bldFile" accept="image/*" hidden />
-              <p class="bld-note">You can also drop or paste a picture here. A plain or see-through background works best.</p>
+              <p class="bld-note" data-i18n>You can also drop or paste a picture here. A plain or see-through background works best.</p>
             </div>
-            <label class="bld-slider">SIZE <span aria-hidden="true">🐜</span><input type="range" id="bldSize" min="220" max="360" step="10" /><span aria-hidden="true">🐘</span></label>
+            <label class="bld-slider"><span data-i18n>SIZE</span> <span aria-hidden="true">🐜</span><input type="range" id="bldSize" min="220" max="360" step="10" /><span aria-hidden="true">🐘</span></label>
 
-            <div class="bld-head">2. MOTION</div>
+            <div class="bld-head" data-i18n>2. MOTION</div>
             <div class="bld-chips" id="bldMotions"></div>
-            <div class="bld-chips bld-row"><span class="bld-sub">SPEED</span><span class="bld-chips" id="bldSpeeds"></span></div>
+            <div class="bld-chips bld-row"><span class="bld-sub" data-i18n>SPEED</span><span class="bld-chips" id="bldSpeeds"></span></div>
 
-            <div class="bld-head">3. DAMAGE</div>
+            <div class="bld-head" data-i18n>3. DAMAGE</div>
             <div class="bld-chips" id="bldDamage"></div>
             <div class="bld-chips" id="bldColors"></div>
             <div class="bld-chips" id="bldTools"></div>
 
-            <div class="bld-head">4. DIFFICULTY</div>
+            <div class="bld-head" data-i18n>4. DIFFICULTY</div>
             <div class="bld-chips" id="bldDiffs"></div>
             <label class="bld-slider"><span id="bldCountName">CRACKS</span><input type="range" id="bldCount" min="3" max="10" /><b id="bldCountNo"></b></label>
 
-            <div class="bld-head">5. PLACE</div>
-            <p class="bld-note hidden" id="bldPlaceNote">🪂 Free fall happens in the sky. Pick Stratosphere, Outer Space or Tape Heaven to jump from above the clouds.</p>
+            <div class="bld-head" data-i18n>5. PLACE</div>
+            <p class="bld-note hidden" id="bldPlaceNote" data-i18n>🪂 Free fall happens in the sky. Pick Stratosphere, Outer Space or Tape Heaven to jump from above the clouds.</p>
             <div class="bld-bgs" id="bldBgs"></div>
 
-            <div class="bld-head">6. WORDS <button class="bld-chip bld-dice" id="bldDice" title="Random words">🎲 RANDOM</button></div>
-            <label class="bld-field">NAME<input class="bld-input" id="bldName" maxlength="28" autocomplete="off" /></label>
-            <label class="bld-field">WHAT HAPPENED?<input class="bld-input" id="bldIntro" maxlength="90" autocomplete="off" /></label>
-            <label class="bld-field">REVIEW<input class="bld-input" id="bldQuote" maxlength="70" autocomplete="off" /></label>
-            <label class="bld-field">SAID BY<input class="bld-input" id="bldBy" maxlength="24" autocomplete="off" /></label>
+            <div class="bld-head"><span data-i18n>6. WORDS</span> <button class="bld-chip bld-dice" id="bldDice" title="Random words" data-i18n data-i18n-attr="title">🎲 RANDOM</button></div>
+            <label class="bld-field"><span data-i18n>NAME</span><input class="bld-input" id="bldName" maxlength="28" autocomplete="off" /></label>
+            <label class="bld-field"><span data-i18n>WHAT HAPPENED?</span><input class="bld-input" id="bldIntro" maxlength="90" autocomplete="off" /></label>
+            <label class="bld-field"><span data-i18n>REVIEW</span><input class="bld-input" id="bldQuote" maxlength="70" autocomplete="off" /></label>
+            <label class="bld-field"><span data-i18n>SAID BY</span><input class="bld-input" id="bldBy" maxlength="24" autocomplete="off" /></label>
           </div>
         </div>
         <div class="end-buttons bld-actions">
-          <button class="tape-btn" id="btnBuildPlay">▶ FIX IT!</button>
-          <button class="tape-btn alt" id="btnBuildSave">💾 SAVE</button>
-          <button class="tape-btn alt" id="btnBuildRandom">🎲 SURPRISE ME</button>
-          <button class="tape-btn alt" id="btnBuildBack">BACK ➜</button>
+          <button class="tape-btn" id="btnBuildPlay" data-i18n>▶ FIX IT!</button>
+          <button class="tape-btn alt" id="btnBuildSave" data-i18n>💾 SAVE</button>
+          <button class="tape-btn alt" id="btnBuildRandom" data-i18n>🎲 SURPRISE ME</button>
+          <button class="tape-btn alt" id="btnBuildBack" data-i18n>BACK ➜</button>
         </div>
-        <div class="bld-drop hidden" id="bldDrop">DROP YOUR PICTURE 🖼️</div>
+        <div class="bld-drop hidden" id="bldDrop" data-i18n>DROP YOUR PICTURE 🖼️</div>
+      </div>
+    </section>
+
+    <section id="screenLang" class="screen hidden">
+      <div class="card lang-card">
+        <div class="end-title" data-i18n>🌐 LANGUAGE</div>
+        <div class="lang-grid" id="langGrid"></div>
+        <button class="tape-btn" id="btnLangBack" data-i18n>BACK ➜</button>
       </div>
     </section>
 
     <div id="toolbar">
-      <button id="btnSound" class="icon-btn" title="Sound (M)">🔊</button>
-      <button id="btnFry" class="icon-btn" title="Deep fry mode">🔥</button>
+      <button id="btnLang" class="icon-btn" title="Language">🌐</button>
+      <button id="btnSound" class="icon-btn" title="Sound (M)" data-i18n-attr="title">🔊</button>
+      <button id="btnFry" class="icon-btn" title="Deep fry mode" data-i18n-attr="title">🔥</button>
     </div>
     <div id="toast" class="toast hidden"></div>
     <div id="trophyPop" class="trophy-pop hidden" role="status">
       <div class="tp-icon" id="tpIcon"></div>
       <div>
-        <div class="tp-head">🏆 TROPHY UNLOCKED</div>
+        <div class="tp-head" data-i18n>🏆 TROPHY UNLOCKED</div>
         <div class="tp-name" id="tpName"></div>
         <div class="tp-desc" id="tpDesc"></div>
         <div class="tp-reward hidden" id="tpReward"></div>
@@ -292,6 +301,7 @@
     </div>
   </div>
 
+  <script src="js/i18n.js"></script>
   <script src="js/levels.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/trophies.js"></script>

@@ -70,7 +70,7 @@
       g.strokeRect(W / 2 - s / 2, W / 2 - s / 2, s, s);
       g.fillStyle = '#6b4a22';
       g.font = `bold ${size * K * 0.13}px sans-serif`;
-      g.fillText('FRAGILE', W / 2, W / 2);
+      g.fillText(DT.tr('FRAGILE'), W / 2, W / 2, s * 0.9);
       info = analyze(g.getImageData(0, 0, W, W).data, W);
     }
     return { canvas, D, W, ...info };
@@ -346,6 +346,7 @@
         }));
       } },
   ];
+  DT.i18n.track(DT.TAPES, ['name'], 'tape');
 
   DT.drawStrip = function (ctx, s, alpha = 1, pop = 1, tape = DT.Unlocks.tape()) {
     const dx = s.b.x - s.a.x, dy = s.b.y - s.a.y, len = Math.hypot(dx, dy);

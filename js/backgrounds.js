@@ -1,8 +1,7 @@
 (function () {
   const DT = (window.DT = window.DT || {});
-  const { rand } = DT;
+  const { rand, tr, FONT } = DT;
   const TAU = Math.PI * 2;
-  const COMIC = '"Comic Sans MS", "Comic Neue", "Chalkboard SE", cursive';
   // stable 0..1 noise per index, for animated bits that must not jump around between frames
   const hash = (DT.hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); });
 
@@ -26,12 +25,16 @@
     g.fillRect(x - r, y - r, r * 2, r * 2);
   }
 
+  // drawn at half strength: the game should feel sunny, not moody
   function vignette(g, w, h, fy, light, dark) {
     const vg = g.createRadialGradient(w / 2, fy * 0.55, 40, w / 2, fy * 0.55, Math.max(w, h) * 0.75);
     vg.addColorStop(0, light);
     vg.addColorStop(1, dark);
+    g.save();
+    g.globalAlpha = 0.5;
     g.fillStyle = vg;
     g.fillRect(0, 0, w, fy);
+    g.restore();
   }
 
   function woodFloor(g, w, h, fy, [top, mid, bottom, edge]) {
@@ -250,15 +253,15 @@
       decor: [['🔨', -0.4], ['🪛', 0.5], ['✂️', -0.2], ['🔧', 0.4], ['🪚', -0.3], ['📏', 0.2]],
       paint(g, w, h, fy, k) {
         fillPattern(g, tile(30 * k, (t, s) => {
-          t.fillStyle = '#c99a5b';
+          t.fillStyle = '#efc27c';
           t.fillRect(0, 0, s, s);
-          t.fillStyle = 'rgba(255,255,255,0.18)';
+          t.fillStyle = 'rgba(255,255,255,0.3)';
           t.beginPath(); t.arc(s / 2 + 0.8 * k, s / 2 + k, 3.4 * k, 0, TAU); t.fill();
-          t.fillStyle = '#4e3418';
+          t.fillStyle = '#7a5428';
           t.beginPath(); t.arc(s / 2, s / 2, 3.2 * k, 0, TAU); t.fill();
         }), 0, 0, w, fy);
-        vignette(g, w, h, fy, 'rgba(255,240,200,0.18)', 'rgba(0,0,0,0.5)');
-        woodFloor(g, w, h, fy, ['#8a5a2b', '#6e4520', '#3a2410', '#b07a43']);
+        vignette(g, w, h, fy, 'rgba(255,245,210,0.25)', 'rgba(120,60,0,0.4)');
+        woodFloor(g, w, h, fy, ['#c98d4e', '#ad7440', '#7a4f2a', '#e3ad6c']);
       } },
 
     { id: 'kitchen', name: 'Kitchen', rolls: true,
@@ -345,13 +348,13 @@
         g.fillStyle = 'rgba(240,240,232,0.85)';
         g.textAlign = 'left';
         g.textBaseline = 'top';
-        g.font = `bold ${fs}px ${COMIC}`;
-        g.fillText('DUCT TAPE 101', bx + bw * 0.04, by + bh * 0.07);
-        g.font = `${fs * 0.62}px ${COMIC}`;
-        g.fillText('1 crack + 1 strip = ★★★★★', bx + bw * 0.04, by + bh * 0.07 + fs * 1.35);
+        g.font = `bold ${fs}px ${FONT.comic}`;
+        g.fillText(tr('DUCT TAPE 101'), bx + bw * 0.04, by + bh * 0.07, bw * 0.92);
+        g.font = `${fs * 0.62}px ${FONT.comic}`;
+        g.fillText(tr('1 crack + 1 strip = ★★★★★'), bx + bw * 0.04, by + bh * 0.07 + fs * 1.35, bw * 0.92);
         g.textAlign = 'right';
         g.textBaseline = 'bottom';
-        g.fillText('HOMEWORK: fix everything', bx + bw * 0.96, by + bh * 0.94);
+        g.fillText(tr('HOMEWORK: fix everything'), bx + bw * 0.96, by + bh * 0.94, bw * 0.92);
         g.restore();
         g.fillStyle = '#6e4520';
         g.fillRect(bx - fr * 1.5, by + bh + fr, bw + fr * 3, fr * 0.8);
@@ -414,10 +417,10 @@
         g.fillStyle = '#ffffff';
         g.textAlign = 'center';
         g.textBaseline = 'middle';
-        g.font = `${sh * 0.42}px Impact, "Arial Black", sans-serif`;
-        g.fillText('AISLE 5', sx + sw / 2, sy + sh * 0.38);
-        g.font = `bold ${sh * 0.2}px ${COMIC}`;
-        g.fillText('TAPE & MORE TAPE', sx + sw / 2, sy + sh * 0.74, sw * 0.9);
+        g.font = `${sh * 0.42}px ${FONT.impact}`;
+        g.fillText(tr('AISLE 5'), sx + sw / 2, sy + sh * 0.38, sw * 0.9);
+        g.font = `bold ${sh * 0.2}px ${FONT.comic}`;
+        g.fillText(tr('TAPE & MORE TAPE'), sx + sw / 2, sy + sh * 0.74, sw * 0.9);
         vignette(g, w, h, fy, 'rgba(255,255,255,0.05)', 'rgba(0,0,0,0.35)');
         g.fillStyle = '#eceff1';
         g.fillRect(0, fy, w, h - fy);
@@ -497,8 +500,8 @@
         g.font = `${Math.round(pw * 0.42)}px ${DT.EMOJI_FONT}`;
         g.fillText('🙀', 0, ph * 0.16);
         g.fillStyle = '#222222';
-        g.font = `${Math.max(6, Math.round(pw * 0.13))}px Impact, "Arial Black", sans-serif`;
-        g.fillText('HANG IN THERE', 0, ph * 0.75);
+        g.font = `${Math.max(6, Math.round(pw * 0.13))}px ${FONT.impact}`;
+        g.fillText(tr('HANG IN THERE'), 0, ph * 0.75, pw * 0.9);
         g.fillStyle = '#e8261f';
         g.beginPath(); g.arc(0, pw * 0.035, Math.max(2, pw * 0.04), 0, TAU); g.fill();
         g.restore();
@@ -764,10 +767,10 @@
         g.fillStyle = '#f0e9d2';
         g.textAlign = 'center';
         g.textBaseline = 'middle';
-        g.font = `${bh * 0.4}px Impact, "Arial Black", sans-serif`;
-        g.fillText('DUCT TAPE CORPS', bx + bw / 2, by + bh * 0.38, bw * 0.9);
-        g.font = `${bh * 0.22}px Impact, "Arial Black", sans-serif`;
-        g.fillText('EST. 1942', bx + bw / 2, by + bh * 0.76);
+        g.font = `${bh * 0.4}px ${FONT.impact}`;
+        g.fillText(tr('DUCT TAPE CORPS'), bx + bw / 2, by + bh * 0.38, bw * 0.9);
+        g.font = `${bh * 0.22}px ${FONT.impact}`;
+        g.fillText(tr('EST. 1942'), bx + bw / 2, by + bh * 0.76, bw * 0.9);
         const er = Math.min(w, fy) * 0.075, ex = w * 0.87, ey = fy * 0.24;
         g.fillStyle = '#f0e9d2';
         g.beginPath(); g.arc(ex, ey, er, 0, TAU); g.fill();
@@ -900,11 +903,11 @@
           for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) g.fillRect(x - 15 * s + i * 10.5 * s, top * 0.1 + j * 9 * s, 8 * s, 7 * s);
         }
         vignette(g, w, h, fy, 'rgba(255,255,255,0.04)', 'rgba(5,10,30,0.45)');
-        const ads = [['DUCT TAPE™', '#e5322b'], ['FIXES EVERYTHING', '#1d3f99'], ['OFFICIAL TAPE', '#e8b500'], ['GO TEAM TAPE!', '#17a03a']];
+        const ads = [[tr('DUCT TAPE™'), '#e5322b'], [tr('FIXES EVERYTHING'), '#1d3f99'], [tr('OFFICIAL TAPE'), '#e8b500'], [tr('GO TEAM TAPE!'), '#17a03a']];
         const aw = w / ads.length;
         g.textAlign = 'center';
         g.textBaseline = 'middle';
-        g.font = `${(fy - boards) * 0.42}px Impact, "Arial Black", sans-serif`;
+        g.font = `${(fy - boards) * 0.42}px ${FONT.impact}`;
         ads.forEach(([txt, c], i) => {
           g.fillStyle = c;
           g.fillRect(i * aw, boards, aw, fy - boards);
@@ -913,10 +916,10 @@
         });
         g.fillStyle = 'rgba(0,0,0,0.3)';
         for (let i = 1; i < ads.length; i++) g.fillRect(i * aw - 1, boards, 2, fy - boards);
-        const tr = g.createLinearGradient(0, fy, 0, h);
-        tr.addColorStop(0, '#d65a3c');
-        tr.addColorStop(1, '#8a2c1b');
-        g.fillStyle = tr;
+        const track = g.createLinearGradient(0, fy, 0, h);
+        track.addColorStop(0, '#d65a3c');
+        track.addColorStop(1, '#8a2c1b');
+        g.fillStyle = track;
         g.fillRect(0, fy, w, h - fy);
         g.strokeStyle = 'rgba(255,255,255,0.85)';
         g.lineWidth = 2 * s;
@@ -996,11 +999,11 @@
         g.fillRect(0, fy, w, 4);
         g.fillStyle = 'rgba(0,0,0,0.35)';
         for (let x = 14 * k; x < w; x += 48 * k) { g.beginPath(); g.arc(x, fy + 12 * k, 2.4 * Math.max(k, 0.5), 0, TAU); g.fill(); }
-        g.font = `${Math.min((h - fy) * 0.25, w * 0.042)}px Impact, "Arial Black", sans-serif`;
+        g.font = `${Math.min((h - fy) * 0.25, w * 0.042)}px ${FONT.impact}`;
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.fillStyle = 'rgba(20,22,28,0.75)';
-        g.fillText('THIS IS THE HIGHEST STEP IN THE WORLD', w / 2, fy + (h - fy) * 0.55);
+        g.fillText(tr('THIS IS THE HIGHEST STEP IN THE WORLD'), w / 2, fy + (h - fy) * 0.55, w * 0.94);
       } },
 
     { id: 'space', name: 'Outer Space', need: 'job8',
@@ -1165,6 +1168,7 @@
         }
       } },
   ];
+  DT.i18n.track(DT.BACKGROUNDS, ['name'], 'background');
 
   // Free-fall jobs use this instead of the picked background: nothing to stand on, the Earth far below.
   DT.FREEFALL = { id: 'freefall', paint: (g, w, h, fy, k) => stratosphere(g, w, h, h * 0.74, k) };

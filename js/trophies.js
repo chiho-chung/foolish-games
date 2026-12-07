@@ -2,8 +2,11 @@
   const DT = (window.DT = window.DT || {});
   const HOARD_M = 150, M_PER_PX = 0.005;
 
+  const { tr } = DT;
+
   // secret: name + goal stay hidden ("???") in the trophy case until unlocked.
   // diy: can be won while playing a Job Builder job. Nothing else can, or a made-up easy job would farm unlocks.
+  // Stage trophies and the hoarder get their desc in the language picked (see the bottom).
   DT.TROPHIES = [
     { group: 'MILESTONES', id: 'first_fix', icon: '🩹', name: 'First Time?', desc: 'Tape your first crack.' },
     { group: 'MILESTONES', id: 'five_star', icon: '⭐', name: 'Flawless', desc: 'Get ★★★★★ on any job.' },
@@ -11,10 +14,10 @@
     { group: 'MILESTONES', id: 'combo9', icon: '⚡', name: 'ULTRA COMBO', desc: 'Hit a x9 combo.' },
     { group: 'MILESTONES', id: 'perfect_run', icon: '💎', name: 'Perfectionist', desc: '★★★★★ on every job of a stage, in one go.' },
     { group: 'MILESTONES', id: 'deity', icon: '👑', name: 'Ascended', desc: 'Score 30,000 in one game.' },
-    { group: 'MILESTONES', id: 'hoarder', icon: '🧻', name: 'Tape Hoarder', desc: `Use ${HOARD_M} m of tape. In total. Over your whole life.` },
+    { group: 'MILESTONES', id: 'hoarder', icon: '🧻', name: 'Tape Hoarder' },
     { group: 'MILESTONES', id: 'endless', icon: '♾️', name: 'Touch Grass? Never.', desc: 'Start Endless Mode.' },
 
-    ...DT.STAGES.map((S) => ({ group: 'STAGES', id: `stage_${S.id}`, icon: S.trophy[0], name: S.trophy[1], desc: `Fix every job in ${S.emoji} ${S.name}.` })),
+    ...DT.STAGES.map((S) => ({ group: 'STAGES', id: `stage_${S.id}`, icon: S.trophy[0], name: S.trophy[1], stage: S })),
 
     { group: 'JOBS', id: 'job0', icon: '📱', name: 'Screen Protector Who?', desc: 'Fix your phone.' },
     { group: 'JOBS', id: 'job1', icon: '🪑', name: 'Grandma Approved', desc: "Fix Grandma's chair." },
@@ -90,7 +93,13 @@
   }
 
   // lifetime progress, shown under a trophy that is still locked
-  const progress = (id) => (id === 'hoarder' ? `${Math.floor((save.life.tape || 0) * M_PER_PX)} / ${HOARD_M} m so far` : '');
+  const progress = (id) => (id === 'hoarder' ? tr('{n} / {max} m so far', { n: Math.floor((save.life.tape || 0) * M_PER_PX), max: HOARD_M }) : '');
+
+  DT.i18n.track(DT.TROPHIES, ['group', 'name', 'desc'], 'trophy');
+  DT.i18n.onChange(() => {
+    for (const t of DT.TROPHIES) if (t.stage) t.desc = tr('Fix every job in {stage}.', { stage: `${t.stage.emoji} ${t.stage.name}` });
+    byId.hoarder.desc = tr('Use {n} m of tape. In total. Over your whole life.', { n: HOARD_M });
+  });
 
   DT.Trophies = {
     list: DT.TROPHIES, unlock, addTape, progress,

@@ -1,11 +1,17 @@
 (function () {
   const DT = (window.DT = window.DT || {});
-  const { G, Game, Sfx, Trophies, Unlocks, Reel, pick, rand } = DT;
+  const { G, Game, Sfx, Trophies, Unlocks, Reel, pick, rand, tr, trn, num, upper } = DT;
   const $ = (id) => document.getElementById(id);
-  const SCREENS = ['screenTitle', 'screenIntro', 'screenFixed', 'screenStage', 'screenBroken', 'screenEnd', 'screenTrophies', 'screenPause', 'screenLevels', 'screenStyle', 'screenShare', 'screenBuilder'];
+  const SCREENS = ['screenTitle', 'screenIntro', 'screenFixed', 'screenStage', 'screenBroken', 'screenEnd', 'screenTrophies', 'screenPause', 'screenLevels', 'screenStyle', 'screenShare', 'screenBuilder', 'screenLang'];
   const FRY = ['😂', '👌', '💯', '🔥', '😳', '🅱️', '👀', '😤'];
+  const jobNo = (L) => tr('JOB {no}', { no: DT.jobLabel(L) });
 
-  const show = (id) => SCREENS.forEach((s) => $(s).classList.toggle('hidden', s !== id));
+  // The language button only shows on the main menu (and its own screen).
+  const show = (id) => {
+    SCREENS.forEach((s) => $(s).classList.toggle('hidden', s !== id));
+    $('btnLang').classList.toggle('hidden', id !== 'screenTitle' && id !== 'screenLang');
+    if (id === 'screenTitle') fitTitle();
+  };
   const hud = (on) => $('hud').classList.toggle('hidden', !on);
 
   let toastTimer = 0;
@@ -45,22 +51,22 @@
   function showIntro(L, story) {
     show('screenIntro');
     hud(true);
-    const S = DT.STAGES[L.stage], job = `JOB ${DT.jobLabel(L)}`;
+    const S = DT.STAGES[L.stage], job = jobNo(L);
     if (S) {
       $('chapterEmoji').textContent = S.emoji;
-      $('introStage').textContent = `STAGE ${L.stage + 1}`;
+      $('introStage').textContent = tr('STAGE {n}', { n: L.stage + 1 });
       $('introStage').style.background = S.color;
       $('chapterName').textContent = S.name;
       $('introStory').textContent = S.story;
     }
-    $('introJob').textContent = `${S ? S.emoji : '🛠️'} ${job}` + (G.loop ? ` • LOOP ${G.loop + 1}` : '');
+    $('introJob').textContent = `${S ? S.emoji : '🛠️'} ${job}` + (G.loop ? ` • ${tr('LOOP {n}', { n: G.loop + 1 })}` : '');
     $('introName').textContent = L.name;
     $('introText').textContent = L.intro;
     $('hudJob').textContent = job;
     $('hudName').textContent = L.name;
     // Job Builder jobs go back to the builder instead of the main menu.
-    for (const id of ['btnMenuPause', 'btnMenuFixed', 'btnMenuBroken']) $(id).textContent = G.custom ? '🛠️ BUILDER' : 'MAIN MENU 🏠';
-    $('pauseNote').textContent = G.custom ? 'Going back to the builder ends this try.' : 'Main menu ends this run. Your best score is still saved.';
+    for (const id of ['btnMenuPause', 'btnMenuFixed', 'btnMenuBroken']) $(id).textContent = G.custom ? tr('🛠️ BUILDER') : tr('MAIN MENU 🏠');
+    $('pauseNote').textContent = G.custom ? tr('Going back to the builder ends this try.') : tr('Main menu ends this run. Your best score is still saved.');
     introCard(story && !!S);
   }
 
@@ -88,12 +94,13 @@
   function showFixed(review, rows, stars, extra) {
     show('screenFixed');
     react('screenFixed', 'fixedFace', DT.REACTIONS.fixed[stars], G.L.fixedEmoji || G.L.emoji);
-    $('fixedStamp').textContent = DT.STAGES[G.L.stage]?.heal ? 'HEALED ✔' : 'FIXED ✔';
+    $('fixedStamp').textContent = DT.STAGES[G.L.stage]?.heal ? tr('HEALED ✔') : tr('FIXED ✔');
+    fit($('fixedStamp'));
     $('stars').innerHTML = `<span class="on">${'★'.repeat(stars)}</span><span class="off">${'★'.repeat(5 - stars)}</span>`;
-    $('starNote').textContent = DT.STAR_NOTES[stars] + (extra ? ` (${extra} extra strip${extra > 1 ? 's' : ''})` : '');
+    $('starNote').textContent = DT.STAR_NOTES[stars] + (extra ? ` ${trn(extra, '({n} extra strip)', '({n} extra strips)')}` : '');
     $('reviewText').textContent = review;
     $('tally').innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
-    $('btnNext').textContent = G.custom ? '🔁 FIX IT AGAIN' : Game.isLastLevel() ? 'CLAIM YOUR GLORY 👑' : Game.isStageEnd() ? 'STAGE CLEAR! ➜' : 'NEXT JOB ➜';
+    $('btnNext').textContent = G.custom ? tr('🔁 FIX IT AGAIN') : Game.isLastLevel() ? tr('CLAIM YOUR GLORY 👑') : Game.isStageEnd() ? tr('STAGE CLEAR! ➜') : tr('NEXT JOB ➜');
     $('btnShareFix').classList.toggle('hidden', !Reel.last());
   }
 
@@ -103,21 +110,35 @@
     show('screenStage');
     react('screenStage', 'stageFace', DT.REACTIONS.stage, S.emoji);
     Sfx.airhorn();
-    $('stageName').textContent = `${S.emoji} ${S.name.toUpperCase()}`;
+    $('stageName').textContent = `${S.emoji} ${upper(S.name)}`;
     $('stageOutro').textContent = S.outro;
     $('stageTally').innerHTML = [
-      ['Stage stars', `★ ${Unlocks.stageStars(s)} / ${S.jobs.length * 5}`],
-      ['Score so far', G.score.toLocaleString()],
-      ['Tape rolls', 'Back to 3 for the next stage 🧻'],
+      [tr('Stage stars'), `★ ${Unlocks.stageStars(s)} / ${S.jobs.length * 5}`],
+      [tr('Score so far'), num(G.score)],
+      [tr('Tape rolls'), tr('Back to 3 for the next stage 🧻')],
     ].map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
-    $('btnNextStage').textContent = `NEXT: ${N.emoji} ${N.name.toUpperCase()} ➜`;
+    $('btnNextStage').textContent = tr('NEXT: {stage} ➜', { stage: `${N.emoji} ${upper(N.name)}` });
+  }
+
+  // Some languages turn a shout into one long word (ЭМОЦИОНАЛЬНЫЙ) that can't wrap: shrink it until it fits the card.
+  // Padding doesn't shrink with the text, so one step can fall a little short.
+  function fit(el) {
+    el.style.fontSize = '';
+    for (let i = 0; i < 3 && el.scrollWidth > el.clientWidth; i++) {
+      el.style.fontSize = `${parseFloat(getComputedStyle(el).fontSize) * 0.97 * el.clientWidth / el.scrollWidth}px`;
+    }
+  }
+  // Only measurable while the title screen shows, so show() and resizes call this too.
+  function fitTitle() {
+    fit(document.querySelector('.t1'));
   }
 
   function showBroken(sub) {
     show('screenBroken');
     react('screenBroken', 'brokenFace', G.lives <= 1 ? DT.REACTIONS.lastLife : DT.REACTIONS.broken, G.L.emoji);
     $('failTitle').textContent = pick(DT.CAPTIONS.fail);
-    $('failSub').textContent = `${sub} ` + (G.custom ? 'Unlimited tape in the Job Builder. 🧻' : `${G.lives} tape roll${G.lives === 1 ? '' : 's'} left.`);
+    fit($('failTitle'));
+    $('failSub').textContent = `${sub} ` + (G.custom ? tr('Unlimited tape in the Job Builder. 🧻') : trn(G.lives, '{n} tape roll left.', '{n} tape rolls left.'));
   }
 
   // Returns the best score from before this run. A run quit from the menu still counts.
@@ -137,23 +158,23 @@
     const best = saveBest();
     const isBest = G.score > best;
     $('endTitle').textContent = victory
-      ? 'YOU DUCT-TAPED THE ENTIRE PLANET 🌍'
-      : pick(['YOU RAN OUT OF TAPE', 'WASTED', "IT'S BROKEN. LIKE, FOREVER."]);
+      ? tr('YOU DUCT-TAPED THE ENTIRE PLANET 🌍')
+      : pick([tr('YOU RAN OUT OF TAPE'), tr('WASTED'), tr("IT'S BROKEN. LIKE, FOREVER.")]);
     $('endRank').textContent = DT.rankFor(G.score);
     const rows = [
-      ['Score', G.score.toLocaleString() + (isBest ? ' 🏆 NEW BEST!' : ` (best: ${best.toLocaleString()})`)],
-      ['Things fixed', s.jobs],
-      ['Perfect jobs ★★★★★', `${s.perfect} / ${s.jobs}`],
-      ['Cracks taped', s.fixed],
-      ['Tape used', `${m.toFixed(1)} m ≈ ${Math.round(m / 0.18)} bananas for scale 🍌`],
-      ['Best combo', `x${s.bestCombo}`],
-      ['Things destroyed', s.broken],
+      [tr('Score'), num(G.score) + (isBest ? ` ${tr('🏆 NEW BEST!')}` : ` ${tr('(best: {n})', { n: best })}`)],
+      [tr('Things fixed'), num(s.jobs)],
+      [tr('Perfect jobs ★★★★★'), `${s.perfect} / ${s.jobs}`],
+      [tr('Cracks taped'), num(s.fixed)],
+      [tr('Tape used'), trn(Math.round(m / 0.18), '{m} m ≈ {n} banana for scale 🍌', '{m} m ≈ {n} bananas for scale 🍌', { m: num(m, 1) })],
+      [tr('Best combo'), `x${s.bestCombo}`],
+      [tr('Things destroyed'), num(s.broken)],
     ];
     $('endStats').innerHTML = rows.map(([k, v]) => `<li><b>${k}:</b> ${v}</li>`).join('');
     $('btnLoop').classList.toggle('hidden', !victory);
     againAt = victory ? G.startIndex : G.levelIndex;
-    $('btnAgain').textContent = victory ? 'PLAY AGAIN' : `TRY JOB ${DT.jobLabel(G.L)} AGAIN`;
-    $('btnShare').textContent = Reel.last() ? '📸 SHARE' : 'COPY BRAG 📋';
+    $('btnAgain').textContent = victory ? tr('PLAY AGAIN') : tr('TRY {job} AGAIN', { job: jobNo(G.L) });
+    $('btnShare').textContent = Reel.last() ? tr('📸 SHARE') : tr('COPY BRAG 📋');
   }
 
   function pauseGame() {
@@ -189,7 +210,7 @@
   // START picks up at the first job that isn't passed yet.
   function updateTitle() {
     const i = Unlocks.continueAt(), L = DT.LEVELS[i];
-    $('btnPlay').textContent = i ? `CONTINUE ${DT.STAGES[L.stage].emoji} JOB ${DT.jobLabel(L)}` : 'START FIXING';
+    $('btnPlay').textContent = i ? tr('CONTINUE {job}', { job: `${DT.STAGES[L.stage].emoji} ${jobNo(L)}` }) : tr('START FIXING');
   }
 
   // ---------- HUD ----------
@@ -198,10 +219,10 @@
     if (!G.L || $('hud').classList.contains('hidden')) return;
     const integ = Math.max(0, Math.round(G.integrity));
     const task = G.split
-      ? `TAPE ACROSS THE GAP ${G.split.binds}/${G.split.need}`
-      : `CRACKS FIXED ${G.cracks.filter((c) => c.fixed).length}/${G.L.cracks}`;
+      ? tr('TAPE ACROSS THE GAP {done}/{need}', { done: G.split.binds, need: G.split.need })
+      : tr('CRACKS FIXED {done}/{need}', { done: G.cracks.filter((c) => c.fixed).length, need: G.L.cracks });
     const playing = G.state === 'play', hot = playing && G.hot;
-    const key = `${integ}|${task}|${G.score}|${G.lives}|${hot}|${playing}`;
+    const key = `${integ}|${task}|${G.score}|${G.lives}|${hot}|${playing}|${DT.i18n.lang}`;
     if (key === lastHud) return;
     lastHud = key;
     $('btnPause').classList.toggle('off', !playing);
@@ -210,7 +231,7 @@
     fill.style.background = `hsl(${integ * 1.2}, 85%, 48%)`;
     fill.parentElement.classList.toggle('hot', hot);
     $('hudTask').textContent = task;
-    $('hudScore').textContent = G.score.toLocaleString();
+    $('hudScore').textContent = num(G.score);
     $('hudLives').innerHTML = [0, 1, 2].map((i) => `<span class="life${i < G.lives ? '' : ' lost'}"></span>`).join('');
   }
 
@@ -220,7 +241,7 @@
     const el = $('combo');
     clearTimeout(comboTimer);
     if (n < 2 && lost < 2) { el.classList.add('hidden'); return; }
-    el.textContent = n >= 2 ? `x${n} COMBO` : `x${lost} COMBO LOST`;
+    el.textContent = n >= 2 ? tr('x{n} COMBO', { n }) : tr('x{n} COMBO LOST', { n: lost });
     el.classList.toggle('lost', n < 2);
     el.classList.remove('hidden', 'anim');
     void el.offsetWidth;
@@ -255,7 +276,7 @@
     $('tpName').textContent = t.name;
     $('tpDesc').textContent = t.desc;
     const rewards = Unlocks.rewardsFor(t.id);
-    $('tpReward').textContent = `🎨 Unlocked: ${rewards.join(' + ')}`;
+    $('tpReward').textContent = tr('🎨 Unlocked: {list}', { list: rewards.join(' + ') });
     $('tpReward').classList.toggle('hidden', !rewards.length);
     el.classList.remove('hidden', 'out');
     Sfx.trophy();
@@ -270,7 +291,7 @@
   function showTrophies(from) {
     trophyFrom = from;
     show('screenTrophies');
-    $('trophyCount').textContent = `${Trophies.count()} / ${Trophies.list.length} unlocked`;
+    $('trophyCount').textContent = tr('{n} / {total} unlocked', { n: Trophies.count(), total: Trophies.list.length });
     let group = '', html = '';
     for (const t of Trophies.list) {
       if (t.group !== group) {
@@ -279,7 +300,7 @@
       }
       const got = Trophies.has(t.id), hide = t.secret && !got, prog = got ? '' : Trophies.progress(t.id);
       html += `<div class="trophy${got ? ' got' : ''}"><div class="t-icon">${hide ? '❓' : t.icon}</div>`
-        + `<div class="t-text"><b>${hide ? '???' : t.name}</b><span>${hide ? 'Secret. Do something weird.' : t.desc}</span>`
+        + `<div class="t-text"><b>${hide ? '???' : t.name}</b><span>${hide ? tr('Secret. Do something weird.') : t.desc}</span>`
         + `${prog ? `<i>${prog}</i>` : ''}</div></div>`;
     }
     $('trophyGrid').innerHTML = html;
@@ -293,9 +314,9 @@
     G.menuStage = stage;
     show('screenLevels');
     const S = DT.STAGES[stage];
-    $('levelsTitle').textContent = S ? `${S.emoji} ${S.name.toUpperCase()}` : 'PICK A STAGE 🗺️';
-    $('levelsSub').textContent = S ? S.story : 'Every stage is a new story. Fix all its jobs to open the next one.';
-    $('btnLevelsBack').textContent = S ? '◀ ALL STAGES' : 'BACK ➜';
+    $('levelsTitle').textContent = S ? `${S.emoji} ${upper(S.name)}` : tr('PICK A STAGE 🗺️');
+    $('levelsSub').textContent = S ? S.story : tr('Every stage is a new story. Fix all its jobs to open the next one.');
+    $('btnLevelsBack').textContent = S ? tr('◀ ALL STAGES') : tr('BACK ➜');
     const grid = $('levelGrid');
     grid.classList.toggle('stages', !S);
     grid.innerHTML = S ? S.jobs.map((L, k) => jobTile(L, S.start + k)).join('') : DT.STAGES.map(stageTile).join('') + soonTile();
@@ -309,25 +330,25 @@
   function soonTile() {
     const C = DT.COMING_SOON;
     return `<button class="level stage soon" data-soon="1"><span class="lv-emoji">${C.emoji}</span>`
-      + `<span class="lv-no">STAGE ${DT.STAGES.length + 1}</span><span class="lv-name">${C.name}</span><span class="lv-lock">${C.note}</span></button>`;
+      + `<span class="lv-no">${tr('STAGE {n}', { n: DT.STAGES.length + 1 })}</span><span class="lv-name">${C.name}</span><span class="lv-lock">${C.note}</span></button>`;
   }
 
   function stageTile(S, s) {
     const open = Unlocks.stageOpen(s), done = S.jobs.filter((_, k) => Unlocks.passed(S.start + k)).length;
     const foot = open ? `<span class="lv-prog">✔ ${done}/${S.jobs.length} · <b>★ ${Unlocks.stageStars(s)}/${S.jobs.length * 5}</b></span>`
-      : `<span class="lv-lock">🔒 Clear ${DT.STAGES[s - 1].name} first</span>`;
+      : `<span class="lv-lock">${tr('🔒 Clear {name} first', { name: DT.STAGES[s - 1].name })}</span>`;
     return `<button class="level stage${open ? '' : ' locked'}" data-s="${s}" style="--c:${S.color}"><span class="lv-emoji">${S.emoji}</span>`
-      + `<span class="lv-no">STAGE ${s + 1}</span><span class="lv-name">${S.name}</span>${foot}</button>`;
+      + `<span class="lv-no">${tr('STAGE {n}', { n: s + 1 })}</span><span class="lv-name">${S.name}</span>${foot}</button>`;
   }
 
   function jobTile(L, i) {
     const open = Unlocks.jobOpen(i), n = Unlocks.stars(i);
-    const foot = !open ? `<span class="lv-lock">🔒 Fix ${DT.jobLabel(DT.LEVELS[i - 1])} first</span>`
+    const foot = !open ? `<span class="lv-lock">${tr('🔒 Fix {no} first', { no: DT.jobLabel(DT.LEVELS[i - 1]) })}</span>`
       : n ? `<span class="lv-stars">${'★'.repeat(n)}<span class="off">${'★'.repeat(5 - n)}</span></span>`
-      : Unlocks.passed(i) ? '<span class="lv-new">✔ FIXED</span>' // passed before stars were recorded
-      : '<span class="lv-new">NEW!</span>';
+      : Unlocks.passed(i) ? `<span class="lv-new">${tr('✔ FIXED')}</span>` // passed before stars were recorded
+      : `<span class="lv-new">${tr('NEW!')}</span>`;
     return `<button class="level${open ? '' : ' locked'}" data-i="${i}"><span class="lv-emoji">${L.emoji}</span>`
-      + `<span class="lv-no">JOB ${DT.jobLabel(L)}</span><span class="lv-name">${L.name}</span>${foot}</button>`;
+      + `<span class="lv-no">${jobNo(L)}</span><span class="lv-name">${L.name}</span>${foot}</button>`;
   }
 
   function levelsBack() {
@@ -344,18 +365,18 @@
     if (tile.dataset.soon) return toast(DT.COMING_SOON.toast);
     if (tile.dataset.s) {
       const s = Number(tile.dataset.s);
-      if (!Unlocks.stageOpen(s)) return toast(`🔒 CLEAR ${DT.STAGES[s - 1].name.toUpperCase()} FIRST`);
+      if (!Unlocks.stageOpen(s)) return toast(tr('🔒 CLEAR {NAME} FIRST', { NAME: upper(DT.STAGES[s - 1].name) }));
       return showLevels(s);
     }
     const i = Number(tile.dataset.i);
-    if (!Unlocks.jobOpen(i)) return toast(`🔒 FIX ${DT.LEVELS[i - 1].name.toUpperCase()} FIRST`);
+    if (!Unlocks.jobOpen(i)) return toast(tr('🔒 FIX {NAME} FIRST', { NAME: upper(DT.LEVELS[i - 1].name) }));
     Game.newGame(i);
   });
 
   // ---------- style picker ----------
   const previews = {};
   function preview(kind, item) {
-    const key = `${kind}:${item.id}`;
+    const key = `${kind}:${item.id}:${DT.i18n.lang}`;
     if (previews[key]) return previews[key];
     const W = 240, H = 140, c = document.createElement('canvas');
     c.width = W;
@@ -391,7 +412,7 @@
       const now = Unlocks.current(kind).id;
       $(kind === 'bg' ? 'bgGrid' : 'tapeGrid').innerHTML = Unlocks.list(kind).map((it) => {
         const open = Unlocks.isOpen(it), on = it.id === now;
-        const state = on ? '✔ IN USE' : open ? 'TAP TO USE' : `🔒 ${Unlocks.needText(it)}`;
+        const state = on ? tr('✔ IN USE') : open ? tr('TAP TO USE') : `🔒 ${Unlocks.needText(it)}`;
         return `<button class="style-item${on ? ' on' : ''}${open ? '' : ' locked'}" data-kind="${kind}" data-id="${it.id}">`
           + `<img src="${preview(kind, it)}" alt=""><span class="st-name">${it.name}</span><span class="st-state">${state}</span></button>`;
       }).join('');
@@ -415,7 +436,7 @@
   });
 
   function updateTrophyButtons() {
-    const label = `🏆 TROPHIES ${Trophies.count()}/${Trophies.list.length}`;
+    const label = tr('🏆 TROPHIES {n}/{total}', { n: Trophies.count(), total: Trophies.list.length });
     $('btnTrophies').textContent = label;
     $('btnTrophiesEnd').textContent = label;
   }
@@ -465,12 +486,14 @@
   function fixCaption(m) {
     const line = pick(DT.CAPTIONS.share).replace('{it}', m.noun);
     const stars = '★'.repeat(m.stars) + '☆'.repeat(5 - m.stars);
-    return `${line[0].toUpperCase() + line.slice(1)} ${stars} ${m.score.toLocaleString()} pts in DUCT TAPE FIXES EVERYTHING™${TAGS}`;
+    return `${upper(line.charAt(0)) + line.slice(1)} ${stars} ${tr('{n} pts in DUCT TAPE FIXES EVERYTHING™', { n: m.score })}${TAGS}`;
   }
 
   function runCaption() {
-    const m = (G.stats.tape * 0.005).toFixed(1), n = G.stats.jobs;
-    return `I fixed ${n} thing${n === 1 ? '' : 's'} with ${m} m of duct tape and scored ${G.score.toLocaleString()} in DUCT TAPE FIXES EVERYTHING™. Rank: ${DT.rankFor(G.score)}${TAGS}`;
+    const vars = { m: num(G.stats.tape * 0.005, 1), score: G.score, rank: DT.rankFor(G.score) };
+    return trn(G.stats.jobs,
+      'I fixed {n} thing with {m} m of duct tape and scored {score} in DUCT TAPE FIXES EVERYTHING™. Rank: {rank}',
+      'I fixed {n} things with {m} m of duct tape and scored {score} in DUCT TAPE FIXES EVERYTHING™. Rank: {rank}', vars) + TAGS;
   }
 
   async function copyText(text) {
@@ -528,7 +551,7 @@
     a.href = link.url;
     a.target = '_blank';
     a.rel = 'noopener';
-    a.textContent = `Open ${link.name} ➜`;
+    a.textContent = tr('Open {site} ➜', { site: link.name });
     el.append(' ', a);
   }
 
@@ -542,17 +565,19 @@
     if (!media) return;
     Trophies.unlock('brag');
     if (PHONE && canShareFile(media)) {
-      if (!(await shareFile(media, shareText))) hint(`Couldn't open the share menu. Use ⬇ SAVE, then post it from the ${site.name} app.`);
+      if (!(await shareFile(media, shareText))) hint(tr("Couldn't open the share menu. Use ⬇ SAVE, then post it from the {site} app.", { site: site.name }));
       return;
     }
     if (site.kind === 'shot') {
-      if (await copyPic(media.blob)) return openSite(site, `Pic copied! Click into your ${site.name} post and press ${PASTE} to add it.`);
+      if (await copyPic(media.blob)) return openSite(site, tr('Pic copied! Click into your {site} post and press {keys} to add it.', { site: site.name, keys: PASTE }));
       save(media);
-      return openSite(site, `Pic saved to your Downloads. Add it to your ${site.name} post from there.`);
+      return openSite(site, tr('Pic saved to your Downloads. Add it to your {site} post from there.', { site: site.name }));
     }
     save(media);
     const copied = await copyText(shareText);
-    openSite(site, `Reel saved to your Downloads${copied ? ' and the caption is copied' : ''}. Pick the video on the ${site.name} upload page.`);
+    openSite(site, copied
+      ? tr('Reel saved to your Downloads and the caption is copied. Pick the video on the {site} upload page.', { site: site.name })
+      : tr('Reel saved to your Downloads. Pick the video on the {site} upload page.', { site: site.name }));
   }
 
   function saveMedia(kind) {
@@ -560,7 +585,7 @@
     if (!media) return;
     Trophies.unlock('brag');
     save(media);
-    toast(kind === 'shot' ? 'PIC SAVED! ⬇' : 'REEL SAVED! ⬇');
+    toast(kind === 'shot' ? tr('PIC SAVED! ⬇') : tr('REEL SAVED! ⬇'));
   }
 
   function setSrc(el, url) {
@@ -579,10 +604,10 @@
       if (e.reel) vid.play().catch(() => {});
       else vid.load();
     }
-    $('reelWait').textContent = e.reel ? '' : e.reelPending ? '🎬 Making your reel…'
-      : Reel.canRecord ? '😢 No reel this time.' : "😢 This browser can't record reels. Try Chrome or Edge.";
+    $('reelWait').textContent = e.reel ? '' : e.reelPending ? tr('🎬 Making your reel…')
+      : Reel.canRecord ? tr('😢 No reel this time.') : tr("😢 This browser can't record reels. Try Chrome or Edge.");
     $('reelSound').classList.toggle('hidden', !e.reel);
-    $('reelSound').textContent = vid.muted ? '🔇 tap for sound' : '🔊 sound on';
+    $('reelSound').textContent = vid.muted ? tr('🔇 tap for sound') : tr('🔊 sound on');
     for (const id of ['shareX', 'shareFb', 'btnSaveShot']) $(id).disabled = !e.shot;
     for (const id of ['shareTt', 'shareYt', 'btnSaveReel']) $(id).disabled = !e.reel;
     $('shareMore').classList.toggle('hidden', !canShareFile(e.reel || e.shot));
@@ -606,8 +631,24 @@
   async function brag() {
     Trophies.unlock('brag');
     const text = runCaption();
-    toast((await copyText(text)) ? 'COPIED! GO BRAG. 📋' : text);
+    toast((await copyText(text)) ? tr('COPIED! GO BRAG. 📋') : text);
   }
+
+  // ---------- language ----------
+  function showLang() {
+    show('screenLang');
+    $('langGrid').innerHTML = DT.i18n.langs.map((L) => `<button class="lang-item${L.id === DT.i18n.lang ? ' on' : ''}" data-lang="${L.id}" lang="${L.locale}">`
+      + `<span class="lang-name">${L.name}</span><span class="lang-code">${L.id.toUpperCase()}</span></button>`).join('');
+  }
+
+  $('langGrid').addEventListener('click', (e) => {
+    const b = e.target.closest('.lang-item');
+    if (!b) return;
+    Sfx.init();
+    Sfx.boing();
+    DT.i18n.set(b.dataset.lang);
+    show('screenTitle');
+  });
 
   const onClick = (id, fn, sound = true) => $(id).addEventListener('click', (e) => {
     e.currentTarget.blur();
@@ -634,13 +675,13 @@
   onClick('btnSaveReel', () => saveMedia('reel'));
   onClick('shareCopy', async () => {
     Trophies.unlock('brag');
-    toast((await copyText(shareText)) ? 'CAPTION COPIED! 📋' : shareText);
+    toast((await copyText(shareText)) ? tr('CAPTION COPIED! 📋') : shareText);
   });
   onClick('shareMore', async () => {
     const e = Reel.last(), media = e && (e.reel || e.shot);
     if (!media) return;
     Trophies.unlock('brag');
-    if (!(await shareFile(media, shareText))) hint("Couldn't open the share menu here. Use the ⬇ SAVE buttons instead.");
+    if (!(await shareFile(media, shareText))) hint(tr("Couldn't open the share menu here. Use the ⬇ SAVE buttons instead."));
   });
   $('shareReel').parentElement.addEventListener('click', () => {
     const vid = $('shareReel');
@@ -657,6 +698,8 @@
   onClick('btnBuilder', () => DT.Builder.open());
   onClick('btnLevelsBack', levelsBack);
   onClick('btnStyleBack', () => show('screenTitle'));
+  onClick('btnLang', showLang);
+  onClick('btnLangBack', () => show('screenTitle'));
   onClick('btnPause', pauseGame);
   onClick('btnResume', resumeGame);
   ['btnMenuPause', 'btnMenuFixed', 'btnMenuStage', 'btnMenuBroken', 'btnMenuEnd'].forEach((id) => onClick(id, goToTitle));
@@ -665,7 +708,7 @@
     const on = !$('game').classList.contains('deepfried');
     setFry(on);
     if (on) { Sfx.airhorn(); Trophies.unlock('fry'); }
-    toast(on ? 'DEEP FRIED 🔥🔥🔥' : 'un-fried. boring.');
+    toast(on ? tr('DEEP FRIED 🔥🔥🔥') : tr('un-fried. boring.'));
   }, false);
   $('screenIntro').addEventListener('pointerdown', introTap);
 
@@ -688,7 +731,7 @@
   window.addEventListener('keydown', (e) => {
     if (e.repeat || e.target.closest?.('input, textarea, select')) return; // typing a job name in the builder
     if (e.key === 'm' || e.key === 'M') toggleSound();
-    const menu = ['screenTrophies', 'screenLevels', 'screenStyle', 'screenShare', 'screenBuilder'].find((id) => !$(id).classList.contains('hidden'));
+    const menu = ['screenTrophies', 'screenLevels', 'screenStyle', 'screenShare', 'screenBuilder', 'screenLang'].find((id) => !$(id).classList.contains('hidden'));
     if (e.key === 'Escape' && menu === 'screenShare') closeShare();
     else if (e.key === 'Escape' && menu === 'screenLevels') levelsBack();
     else if (e.key === 'Escape' && menu === 'screenBuilder') DT.Builder.close();
@@ -705,12 +748,18 @@
   // ---------- boot ----------
   DT.UI = { show, preview, showIntro, showFixed, showBroken, showEnd, combo, flashFry, toast, trophyPop };
   window.addEventListener('resize', DT.Render.resize);
+  window.addEventListener('resize', fitTitle);
   DT.Render.resize();
+  DT.i18n.onChange(() => {
+    updateTitle();
+    updateTrophyButtons();
+    fitTitle();
+    $('btnLang').title = `${tr('Language')} · ${DT.i18n.name}`;
+  });
+  DT.i18n.apply();
   show('screenTitle');
   hud(false);
-  updateTitle();
   updateSoundIcon();
-  updateTrophyButtons();
   setFry(DT.store.get('dt_fry') === '1');
 
   let last = performance.now();

@@ -1,10 +1,10 @@
 (function () {
   const DT = (window.DT = window.DT || {});
-  const T = DT.Trophies, LV = DT.LEVELS;
+  const T = DT.Trophies, LV = DT.LEVELS, { tr } = DT;
   const KINDS = {
     // Not 'dt_bg': picks saved there are from before Stage Scenery existed, and everyone starts on that once.
-    bg: { list: DT.BACKGROUNDS, key: 'dt_scene', label: 'background' },
-    tape: { list: DT.TAPES, key: 'dt_tape', label: 'tape' },
+    bg: { list: DT.BACKGROUNDS, key: 'dt_scene', reward: (name) => tr('{name} background', { name }) },
+    tape: { list: DT.TAPES, key: 'dt_tape', reward: (name) => tr('{name} tape', { name }) },
   };
   const chosen = { bg: DT.store.get(KINDS.bg.key), tape: DT.store.get(KINDS.tape.key) };
   let stars = {};
@@ -32,15 +32,15 @@
 
   function needText(item) {
     const job = LV.findIndex((L) => L.key === item.need);
-    if (job >= 0) return `Pass job ${DT.jobLabel(LV[job])}: ${LV[job].name}`;
+    if (job >= 0) return tr('Pass job {no}: {name}', { no: DT.jobLabel(LV[job]), name: LV[job].name });
     const s = DT.STAGES.findIndex((S) => `stage_${S.id}` === item.need);
-    if (s >= 0) return `Clear stage ${s + 1}: ${DT.STAGES[s].name}`;
+    if (s >= 0) return tr('Clear stage {n}: {name}', { n: s + 1, name: DT.STAGES[s].name });
     const t = T.list.find((x) => x.id === item.need);
-    return `Trophy: ${t.icon} ${t.name}`;
+    return tr('Trophy: {trophy}', { trophy: `${t.icon} ${t.name}` });
   }
 
   // what a trophy unlocks, for the line under its popup
-  const rewardsFor = (id) => Object.values(KINDS).flatMap(({ list, label }) => list.filter((i) => i.need === id).map((i) => `${i.name} ${label}`));
+  const rewardsFor = (id) => Object.values(KINDS).flatMap(({ list, reward }) => list.filter((i) => i.need === id).map((i) => reward(i.name)));
 
   // Passing saves stars; jobs passed before stars were saved only have their trophy (and most jobs have no trophy).
   const passed = (i) => (stars[LV[i].key] || 0) > 0 || T.has(LV[i].key);

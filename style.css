@@ -8,11 +8,20 @@
   --impact: Impact, Haettenschweiler, "Arial Narrow Bold", "Arial Black", sans-serif;
   --comic: "Comic Sans MS", "Comic Neue", "Chalkboard SE", cursive;
 }
+/* the meme fonts have no Chinese or Japanese letters (js/i18n.js has the same lists for the canvas) */
+html:lang(zh) {
+  --impact: Impact, Haettenschweiler, "Arial Narrow Bold", "Arial Black", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
+  --comic: "Comic Sans MS", "Comic Neue", "Chalkboard SE", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", cursive;
+}
+html:lang(ja) {
+  --impact: Impact, Haettenschweiler, "Arial Narrow Bold", "Arial Black", "Meiryo", "Yu Gothic", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", sans-serif;
+  --comic: "Comic Sans MS", "Comic Neue", "Chalkboard SE", "Meiryo", "Yu Gothic", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", cursive;
+}
 
 html, body {
   height: 100%;
   overflow: hidden;
-  background: #2b2118;
+  background: #ffd166;
   font-family: var(--impact);
   color: #fff;
   user-select: none;
@@ -84,13 +93,28 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .screen {
   position: absolute; inset: 0; z-index: 10;
   display: flex; align-items: center; justify-content: center;
-  background: rgba(20, 12, 4, .62); padding: 16px;
+  background: radial-gradient(rgba(255, 255, 255, .3) 1.6px, transparent 2.2px) 0 0 / 16px 16px, rgba(255, 190, 60, .2);
+  padding: 16px;
+  overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin;
 }
-.screen.see-through { background: rgba(20, 12, 4, .28); }
+.screen.see-through { background: rgba(255, 220, 120, .12); }
+/* cartoon sunburst slowly spinning behind the main menu and the stage openers (fixed: must not make the screen scroll) */
+#screenTitle::before, #screenIntro.chapter::before {
+  content: ""; position: fixed; left: 50%; top: 45%; z-index: 0; pointer-events: none;
+  width: 260vmax; height: 260vmax; margin: -130vmax 0 0 -130vmax;
+  background: repeating-conic-gradient(rgba(255, 240, 150, .65) 0 7.5deg, rgba(255, 165, 50, .45) 7.5deg 15deg);
+  -webkit-mask-image: radial-gradient(circle, #000 8%, transparent 34%);
+  mask-image: radial-gradient(circle, #000 8%, transparent 34%);
+  animation: spin 90s linear infinite;
+}
+.title-wrap, .intro-card { position: relative; z-index: 1; }
+/* centered when it fits; when it's taller than the screen it starts at the top and scrolls instead of losing both ends */
+.screen > .card, .screen > .title-wrap { margin-block: auto; }
 
-.title-wrap { text-align: center; max-width: 760px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.title { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; line-height: 1; font-weight: normal; }
-.t1 { font-size: clamp(56px, 12vw, 128px); transform: rotate(-3deg); animation: wobble 2.4s ease-in-out infinite; }
+.title-wrap { text-align: center; max-width: 760px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.title { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; max-width: 100%; line-height: 1; font-weight: normal; }
+/* keep-all: a one-word name like ダクトテープで must not break between letters (ui.js shrinks it to fit instead) */
+.t1 { font-size: clamp(56px, 12vw, 128px); max-width: 100%; word-break: keep-all; transform: rotate(-3deg); animation: wobble 2.4s ease-in-out infinite; }
 .t2 {
   font-size: clamp(24px, 5vw, 50px); color: #111; background: var(--tape); clip-path: var(--jag);
   padding: 8px 34px; margin-top: 8px; transform: rotate(2deg); letter-spacing: 2px;
@@ -101,7 +125,12 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   background: #e8261f; color: #fff; border: 3px solid #000; box-shadow: 4px 4px 0 #000;
   padding: 8px 14px; font-family: var(--comic); font-size: 16px; line-height: 1.35;
 }
-.how { font-family: var(--comic); font-size: clamp(14px, 1.8vw, 18px); line-height: 1.4; color: #ffeec2; text-shadow: 2px 2px 0 #000; }
+.how {
+  font-family: var(--comic); font-size: clamp(14px, 1.8vw, 18px); line-height: 1.4; color: #111;
+  background: #fffbe8; border: 3px solid #111; border-radius: 10px; padding: 8px 16px;
+  box-shadow: 5px 5px 0 rgba(0,0,0,.55); transform: rotate(-1deg);
+}
+.how b { color: #e8261f; }
 
 /* the strip peels off the right side of the roll, from behind it */
 .roll {
@@ -151,8 +180,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .stamp {
   display: inline-block; font-family: var(--impact); font-size: clamp(44px, 9vw, 72px); color: #17a03a;
   border: 6px solid #17a03a; border-radius: 12px; padding: 0 18px; transform: rotate(-8deg);
-  animation: stampIn .45s cubic-bezier(.2, 1.6, .4, 1);
+  animation: stampIn .45s cubic-bezier(.2, 1.6, .4, 1); max-width: 100%;
 }
+#fixedStamp { white-space: nowrap; }
 .stars { color: #f5b301; font-size: 30px; letter-spacing: 4px; margin: 8px 0 2px; text-shadow: 2px 2px 0 #000; }
 .stars .off { color: #d9d1b9; text-shadow: 2px 2px 0 rgba(0,0,0,.2); }
 .star-note { font-size: 15px; font-weight: bold; }
@@ -170,7 +200,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .reaction.party, .reaction.happy { animation: reactIn .5s .3s cubic-bezier(.2, 1.8, .4, 1) both, hop .8s .8s ease-in-out infinite; }
 .reaction.sad { animation: reactIn .5s .3s cubic-bezier(.2, 1.8, .4, 1) both, sweat 1.4s .8s ease-in-out infinite; }
 .reaction.cry { animation: reactIn .5s .3s cubic-bezier(.2, 1.8, .4, 1) both, sob .45s .8s ease-in-out infinite; }
-.rain-emoji { position: absolute; top: 0; z-index: 0; pointer-events: none; animation-fill-mode: both; animation-timing-function: linear; }
+/* fixed, not absolute: emoji falling past the bottom would otherwise make the screen scrollable */
+.rain-emoji { position: fixed; top: 0; z-index: 0; pointer-events: none; animation-fill-mode: both; animation-timing-function: linear; }
 .rain-emoji.fall { animation-name: emojiFall; }
 .rain-emoji.rise { animation-name: emojiRise; animation-timing-function: ease-out; }
 
@@ -189,9 +220,12 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   font-size: 22px; letter-spacing: 3px; transform: rotate(-3deg); box-shadow: 4px 4px 0 #000;
 }
 .intro-name { font-size: clamp(34px, 7vw, 72px); margin: 10px 0 6px; line-height: 1; }
-.intro-text { font-family: var(--comic); font-size: clamp(16px, 2.4vw, 24px); color: #fff; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000; max-width: 640px; margin: 0 auto; }
+.intro-text { font-family: var(--comic); font-size: clamp(16px, 2.4vw, 24px); color: #fff; max-width: 640px; margin: 0 auto; }
 .intro-skip { margin-top: 10px; font-family: var(--comic); font-size: 14px; color: #ffeec2; opacity: .8; animation: blink 1s steps(2) infinite; }
-#screenIntro.chapter { background: rgba(20, 12, 4, .7); }
+#screenIntro.chapter { background: rgba(255, 200, 80, .3); }
+.intro-text, .intro-story, .intro-skip {
+  text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 2px 0 #000, 0 -2px 0 #000, 2px 0 0 #000, -2px 0 0 #000;
+}
 .chapter-card { margin-bottom: 0; }
 .chapter-emoji { font-size: clamp(64px, 12vw, 110px); line-height: 1.1; filter: drop-shadow(5px 5px 0 rgba(0,0,0,.55)); animation: wobble 2.4s ease-in-out infinite; }
 .intro-stage {
@@ -200,7 +234,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 }
 .intro-story {
   font-family: var(--comic); font-size: clamp(17px, 2.6vw, 26px); color: #ffeec2;
-  text-shadow: 2px 2px 0 #000, -1px -1px 0 #000; max-width: 640px; margin: 4px auto 0;
+  max-width: 640px; margin: 4px auto 0;
 }
 
 .stage-clear .stamp { font-size: clamp(34px, 7vw, 56px); color: #d49100; border-color: #d49100; }
@@ -451,6 +485,19 @@ img.bj-face { width: 44px; object-fit: contain; }
   background: rgba(255, 225, 77, .9); border: 5px dashed #111; border-radius: 6px; color: #111; font: clamp(26px, 5vw, 44px) var(--impact);
 }
 
+/* language picker */
+.lang-card { width: min(92vw, 560px); }
+.lang-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 42%), 1fr)); gap: 10px; margin: 16px 0 20px; }
+.lang-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; cursor: pointer;
+  font: bold 18px var(--comic); color: #111; background: #fff; border: 3px solid #111; border-radius: 10px; box-shadow: 3px 3px 0 #111;
+  transition: transform .1s;
+}
+.lang-item:hover { transform: translateY(-2px) rotate(-1deg); }
+.lang-code { font: 13px var(--impact); letter-spacing: 1px; color: #888; }
+.lang-item.on { border-color: #17a03a; background: #ecffe8; box-shadow: 3px 3px 0 #17a03a; }
+.lang-item.on .lang-code { color: #17a03a; }
+
 /* deep fried meme mode */
 #fryLayer { position: absolute; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
 #game.deepfried canvas, #game.flash-fry canvas { filter: saturate(4) contrast(1.8) brightness(1.08) hue-rotate(-12deg); }
@@ -459,6 +506,7 @@ img.bj-face { width: 44px; object-fit: contain; }
 .fry-static { position: absolute; font-size: 64px; filter: saturate(3) contrast(1.6); animation: wobble 1.2s ease-in-out infinite; }
 
 /* animations */
+@keyframes spin { to { transform: rotate(1turn); } }
 @keyframes dangle { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
 @keyframes wobble { 0%, 100% { transform: rotate(-3deg) scale(1); } 50% { transform: rotate(2deg) scale(1.04); } }
 @keyframes pop { 0% { transform: translateX(-50%) scale(.3) rotate(-10deg); } 100% { transform: translateX(-50%) scale(1) rotate(-4deg); } }

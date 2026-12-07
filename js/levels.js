@@ -1,13 +1,6 @@
 (function () {
   const DT = (window.DT = window.DT || {});
 
-  // localStorage can throw (blocked storage, full, some built-in browsers on file://); that must never break the game.
-  // set() says whether it worked, for saves big enough to fill it up (Job Builder pictures).
-  DT.store = {
-    get(key) { try { return window.localStorage.getItem(key); } catch { return null; } },
-    set(key, value) { try { window.localStorage.setItem(key, value); return true; } catch { return false; } },
-  };
-
   DT.FLOOR = 200;      // world y of the workbench surface
   DT.OBJ_Y = -10;      // world y of the broken thing
   DT.MAX_LEN = 380;    // longest strip you can rip
@@ -342,7 +335,7 @@
   DT.LEVELS = DT.STAGES.flatMap((S, s) => S.jobs.map((L, k) => Object.assign(L, { stage: s, no: k + 1, captions: L.captions || S.captions })));
   DT.STAGES.forEach((S) => { S.start = DT.LEVELS.indexOf(S.jobs[0]); });
   // Jobs made in the Job Builder (custom: true) belong to no stage.
-  DT.jobLabel = (L) => (L.custom ? 'DIY' : `${L.stage + 1}-${L.no}`);
+  DT.jobLabel = (L) => (L.custom ? DT.tr('DIY') : `${L.stage + 1}-${L.no}`);
 
   // The stage map's last tile, after every real stage: a teaser for the next one.
   DT.COMING_SOON = { emoji: '🚧', name: 'Coming Soon', note: 'More tape on the way!', toast: '🚧 COMING SOON! THE TAPE IS STILL DRYING.' };
@@ -416,4 +409,14 @@
     for (const [min, name] of DT.RANKS) if (score >= min) rank = name;
     return rank;
   };
+
+  const { track } = DT.i18n;
+  track(DT.STAGES, ['name', 'story', 'outro', 'captions'], 'stage');
+  track(DT.LEVELS, ['name', 'noun', 'intro', 'tip', 'review', 'captions'], 'job');
+  track(DT.LEVELS.map((L) => L.cut), ['line', 'done'], 'job.cut');
+  track(DT.LEVELS.map((L) => L.fall), ['done'], 'job.fall');
+  track([DT.COMING_SOON], ['name', 'note', 'toast'], 'comingSoon');
+  track([DT.CAPTIONS], Object.keys(DT.CAPTIONS), 'captions');
+  track([DT], ['STAR_NOTES'], 'starNote');
+  track(DT.RANKS, [1], 'rank');
 })();

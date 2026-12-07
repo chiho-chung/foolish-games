@@ -1,8 +1,8 @@
 (function () {
   const DT = (window.DT = window.DT || {});
   const TAU = Math.PI * 2;
-  const IMPACT = 'Impact, Haettenschweiler, "Arial Narrow Bold", "Arial Black", sans-serif';
-  const COMIC = '"Comic Sans MS", "Comic Neue", "Chalkboard SE", cursive';
+  const { FONT, tr, upper } = DT;
+  const TITLE = () => tr('DUCT TAPE FIXES EVERYTHING™');
   const FRY = 'saturate(4) contrast(1.8) brightness(1.08) hue-rotate(-12deg)'; // same as the deep-fried canvas filter in style.css
   const RW = 720, RH = 1280;  // the reel: 9:16 for TikTok, Shorts and Reels
   const CW = 1080, CH = 1350; // the screenshot: 4:5 for X and Facebook feeds
@@ -24,7 +24,7 @@
   let phase = 'idle', outroAt = 0, shotDue = 0, drawnAt = 0, comboSeen = 0, comboAt = 0;
 
   // ---------- drawing helpers ----------
-  const font = (size, o) => `${o.italic ? 'italic ' : ''}${o.bold ? 'bold ' : ''}${size}px ${o.face || IMPACT}`;
+  const font = (size, o) => `${o.italic ? 'italic ' : ''}${o.bold ? 'bold ' : ''}${size}px ${o.face || FONT.impact}`;
 
   // Centered text with the meme outline (or a drop shadow), shrunk to fit maxW. Emoji break both, so keep them out.
   function text(g, str, x, y, size, color, o = {}) {
@@ -47,14 +47,19 @@
     g.fillText(str, x, y);
   }
 
+  // Breaks at spaces, and between any two Chinese or Japanese characters (those languages use no spaces),
+  // keeping closing punctuation with the character before it.
+  const PIECES = /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef][、。，．！？：；」』）〕】…]*|[^\s\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]+|\s+/g;
   function wrap(g, str, maxW) {
     const lines = [];
     let line = '';
-    for (const word of str.split(' ')) {
-      const next = line ? `${line} ${word}` : word;
-      if (line && g.measureText(next).width > maxW) { lines.push(line); line = word; } else line = next;
+    for (const piece of str.match(PIECES) || []) {
+      if (line.trim() && piece.trim() && g.measureText(line + piece).width > maxW) {
+        lines.push(line.trim());
+        line = piece;
+      } else line += piece;
     }
-    if (line) lines.push(line);
+    if (line.trim()) lines.push(line.trim());
     return lines;
   }
 
@@ -156,9 +161,9 @@
   function paint(now) {
     const G = DT.G, g = rc;
     g.drawImage((reelBack ||= backdrop(RW, RH)), 0, 0);
-    tapeLabel(g, headStrip, 'DUCT TAPE FIXES EVERYTHING™', RW / 2, 66, 1.35, -0.03);
-    tag(g, `JOB ${job.jobNo}`, RW / 2, 142, 30);
-    text(g, job.name.toUpperCase(), RW / 2, 210, 60, '#fff', { maxW: RW - 60 });
+    tapeLabel(g, headStrip, TITLE(), RW / 2, 66, 1.35, -0.03);
+    tag(g, tr('JOB {no}', { no: job.jobNo }), RW / 2, 142, 30);
+    text(g, upper(job.name), RW / 2, 210, 60, '#fff', { maxW: RW - 60 });
     photo(g, FRAME.x, FRAME.y, FRAME.w, FRAME.h, 8);
     if (phase === 'play') {
       hud(g, G, now);
@@ -178,19 +183,19 @@
     g.lineWidth = 4;
     g.strokeStyle = G.hot ? '#e8261f' : '#000';
     g.strokeRect(bx, by, bw, bh);
-    text(g, 'INTEGRITY', RW / 2, by + bh / 2 + 1, 20, '#fff');
-    const task = G.split ? `TAPE ACROSS THE GAP ${G.split.binds}/${G.split.need}`
-      : `CRACKS FIXED ${G.cracks.filter((c) => c.fixed).length}/${G.L.cracks}`;
-    text(g, task, RW / 2, 984, 34, '#fff');
-    text(g, `${G.score.toLocaleString()} PTS`, RW / 2, 1036, 40, '#ffe14d');
+    text(g, tr('INTEGRITY'), RW / 2, by + bh / 2 + 1, 20, '#fff', { maxW: bw - 20 });
+    const task = G.split ? tr('TAPE ACROSS THE GAP {done}/{need}', { done: G.split.binds, need: G.split.need })
+      : tr('CRACKS FIXED {done}/{need}', { done: G.cracks.filter((c) => c.fixed).length, need: G.L.cracks });
+    text(g, task, RW / 2, 984, 34, '#fff', { maxW: RW - 60 });
+    text(g, tr('{n} PTS', { n: G.score }), RW / 2, 1036, 40, '#ffe14d', { maxW: RW - 60 });
     if (G.combo !== comboSeen) { comboSeen = G.combo; comboAt = now; }
-    if (G.combo < 2) return text(g, 'CAN YOU FIX IT?', RW / 2, 1140, 34, '#ffeec2', { face: COMIC, bold: true, stroke: false, shadow: true });
+    if (G.combo < 2) return text(g, tr('CAN YOU FIX IT?'), RW / 2, 1140, 34, '#ffeec2', { face: FONT.comic, bold: true, stroke: false, shadow: true, maxW: RW - 60 });
     const t = (now - comboAt) / 1000, k = t < 0.25 ? 1.45 - t * 1.8 : 1;
     g.save();
     g.translate(RW / 2, 1130);
     g.rotate(-0.06);
     g.scale(k, k);
-    text(g, `x${G.combo} COMBO`, 0, 0, 68, '#ffe14d');
+    text(g, tr('x{n} COMBO', { n: G.combo }), 0, 0, 68, '#ffe14d', { maxW: RW - 80 });
     g.restore();
   }
 
@@ -202,7 +207,7 @@
     g.globalAlpha = t < 1 ? 1 : (1.4 - t) / 0.4;
     g.fillStyle = 'rgba(0,0,0,0.65)';
     g.fillRect(FRAME.x, FRAME.y + 16, FRAME.w, 100);
-    text(g, 'CAN DUCT TAPE FIX THIS?', RW / 2, FRAME.y + 66, 52, '#ffe14d', { maxW: FRAME.w - 40 });
+    text(g, tr('CAN DUCT TAPE FIX THIS?'), RW / 2, FRAME.y + 66, 52, '#ffe14d', { maxW: FRAME.w - 40 });
     g.restore();
   }
 
@@ -210,9 +215,9 @@
     const m = entry.meta;
     stamp(g, m.word, RW - 170, FRAME.y + FRAME.h - 96, 72, -0.16, t < 0.2 ? 2.4 - t * 7 : 1);
     stars(g, m.stars, RW / 2, 950, 78, t - 0.35);
-    if (t > 0.95) text(g, `+${m.gained.toLocaleString()} BONUS`, RW / 2, 1040, 46, '#9dff6a');
+    if (t > 0.95) text(g, tr('+{n} BONUS', { n: m.gained }), RW / 2, 1040, 46, '#9dff6a', { maxW: RW - 60 });
     if (t < 1.25) return;
-    const o = { face: COMIC, italic: true, bold: true, stroke: false, shadow: true };
+    const o = { face: FONT.comic, italic: true, bold: true, stroke: false, shadow: true };
     g.font = font(28, o);
     wrap(g, m.review, RW - 100).slice(0, 3).forEach((line, i) => text(g, line, RW / 2, 1108 + i * 38, 28, '#ffeec2', o));
   }
@@ -224,9 +229,9 @@
     c.height = CH;
     const g = c.getContext('2d');
     g.drawImage(backdrop(CW, CH), 0, 0);
-    tapeLabel(g, DT.makeStrip({ x: -210, y: 0 }, { x: 210, y: 0 }), 'DUCT TAPE FIXES EVERYTHING™', CW / 2, 84, 1.9, -0.025);
-    tag(g, `JOB ${m.jobNo}`, CW / 2, 180, 36);
-    text(g, m.name.toUpperCase(), CW / 2, 254, 76, '#fff', { maxW: CW - 90 });
+    tapeLabel(g, DT.makeStrip({ x: -210, y: 0 }, { x: 210, y: 0 }), TITLE(), CW / 2, 84, 1.9, -0.025);
+    tag(g, tr('JOB {no}', { no: m.jobNo }), CW / 2, 180, 36);
+    text(g, upper(m.name), CW / 2, 254, 76, '#fff', { maxW: CW - 90 });
     const pw = 920, ph = 812, tape = DT.Unlocks.tape();
     g.save();
     g.translate(CW / 2, 318 + ph / 2);
@@ -243,12 +248,12 @@
     stamp(g, m.word, pw / 2 - 160, ph / 2 - 100, 104, -0.17);
     g.restore();
     stars(g, m.stars, CW / 2, 1222, 92);
-    text(g, `${m.score.toLocaleString()} PTS · ${m.rank}`, CW / 2, 1306, 38, '#ffeec2', { face: COMIC, bold: true, stroke: false, maxW: CW - 80 });
+    text(g, `${tr('{n} PTS', { n: m.score })} · ${m.rank}`, CW / 2, 1306, 38, '#ffeec2', { face: FONT.comic, bold: true, stroke: false, maxW: CW - 80 });
     return c;
   }
 
   // ---------- results ----------
-  const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const slug = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
 
   function changed() { for (const fn of listeners) fn(last); }
 

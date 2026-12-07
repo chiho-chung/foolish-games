@@ -1,6 +1,6 @@
 (function () {
   const DT = (window.DT = window.DT || {});
-  const { rand, pick, Sfx, CAPTIONS: C, Trophies: T, Unlocks: U, Reel: R } = DT;
+  const { rand, pick, tr, num, Sfx, CAPTIONS: C, Trophies: T, Unlocks: U, Reel: R } = DT;
   const { FLOOR, OBJ_Y, MAX_LEN } = DT;
   const SAW_TIME = 1.6;
   const slapTimes = [];
@@ -30,7 +30,7 @@
 
   function addScore(n, x, y) {
     G.score += n;
-    if (x !== undefined) popup(`+${n}`, x, y, { size: 24, color: '#9dff6a', life: 1, rot: 0 });
+    if (x !== undefined) popup(`+${num(n)}`, x, y, { size: 24, color: '#9dff6a', life: 1, rot: 0 });
   }
 
   function emojiBurst(x, y, list = ['😂', '💯', '👌', '🔥', '😎']) {
@@ -97,7 +97,7 @@
     if (G.L.tip) popup(G.L.tip, 0, 172, { size: 28, color: '#ffe14d', life: 3.6, vy: 0, rot: 0 });
   }
 
-  const fixedWord = (L) => (DT.STAGES[L.stage]?.heal ? 'HEALED!' : 'FIXED!');
+  const fixedWord = (L) => (DT.STAGES[L.stage]?.heal ? tr('HEALED!') : tr('FIXED!'));
 
   function newGame(start = 0) {
     Object.assign(G, { custom: null, score: 0, lives: 3, levelIndex: start, startIndex: start, loop: 0, stageFlawless: false, stats: freshStats() });
@@ -194,10 +194,10 @@
     setTimeout(() => {
       if (G.state !== 'fixed') return;
       UI().showFixed(L.review, [
-        ['Strips used / needed', `${G.levelStrips} / ${par}${extra ? '' : ' PERFECT!'}  (+${tapeBonus})`],
-        ['Best combo', G.levelCombo ? `x${G.levelCombo}` : 'none 💀'],
-        ['Integrity left', `${Math.round(G.integrity)}%  (+${integrityBonus})`],
-        ['Total score', G.score.toLocaleString()],
+        [tr('Strips used / needed'), `${G.levelStrips} / ${par}${extra ? '' : ` ${tr('PERFECT!')}`}  (+${num(tapeBonus)})`],
+        [tr('Best combo'), G.levelCombo ? `x${G.levelCombo}` : tr('none 💀')],
+        [tr('Integrity left'), `${Math.round(G.integrity)}%  (+${num(integrityBonus)})`],
+        [tr('Total score'), num(G.score)],
       ], stars, extra);
     }, 1300);
   }
@@ -521,7 +521,7 @@
       Sfx.airhorn();
       UI().flashFry();
     } else if (clean && G.combo >= 5 && G.combo % 5 === 0) {
-      popup(`${G.combo}x COMBO!!!`, 0, -200, { size: 56, color: '#ff7af0', life: 1.8 });
+      popup(tr('{n}x COMBO!!!', { n: G.combo }), 0, -200, { size: 56, color: '#ff7af0', life: 1.8 });
       Sfx.airhorn();
       UI().flashFry();
       emojiBurst(mid.x, mid.y);

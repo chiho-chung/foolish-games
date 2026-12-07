@@ -1,6 +1,6 @@
 (function () {
   const DT = (window.DT = window.DT || {});
-  const { Game, Sfx, Unlocks, rand, pick, FLOOR, OBJ_Y } = DT;
+  const { Game, Sfx, Unlocks, rand, pick, tr, FLOOR, OBJ_Y } = DT;
   const $ = (id) => document.getElementById(id);
   const toast = (msg) => DT.UI.toast(msg);
   const TAU = Math.PI * 2;
@@ -59,6 +59,13 @@
     'It fell. Then it fell again. Then someone stepped on it.'];
   const REVIEWS = [['Good as new. Probably.', 'Me'], ["I can't even tell. Wait, yes I can.", 'The Owner'], ['Why is it sticky?', 'Everyone'],
     ['10/10 would tape again.', 'You'], ['Is that... duct tape?', 'The Insurance Guy'], ['Engineers HATE this.', 'An Engineer']];
+  const { track, list } = DT.i18n;
+  track([...MOTIONS, ...SPEEDS, ...DAMAGE, ...DIFFS], ['name'], 'diy');
+  track([...LIQUIDS, ...GASES], [1], 'diy.color');
+  track(TOOLS, ['line', 'done'], 'diy.tool');
+  list(NAMES, 'diy.jobName');
+  list(INTROS, 'diy.intro');
+  track(REVIEWS, [0, 1], 'diy.review');
 
   // ---------- the job being built ----------
   // cfg is what gets saved; toLevel() turns it into a job the game can play.
@@ -126,11 +133,11 @@
 
   function toLevel(c) {
     const D = DIFFS[c.diff], leak = c.damage === 'leak' || c.damage === 'air' || c.damage === 'bubbles';
-    const name = c.name.trim() || 'Mystery Object', photo = c.kind === 'image';
+    const name = c.name.trim() || tr('Mystery Object'), photo = c.kind === 'image';
     const L = {
       key: 'diy', custom: true, name, noun: name, emoji: photo ? '🖼️' : c.emoji, image: photo ? pic : null, photo,
-      size: c.size, bg: c.bg, intro: c.intro.trim() || 'It broke. Obviously.',
-      review: `"${c.quote.trim() || 'No comment.'}" — ${c.by.trim() || 'Somebody'}`,
+      size: c.size, bg: c.bg, intro: c.intro.trim() || tr('It broke. Obviously.'),
+      review: tr('"{quote}" — {by}', { quote: c.quote.trim() || tr('No comment.'), by: c.by.trim() || tr('Somebody') }),
       // leaks drain 20% faster in the game, so they start a little gentler
       cracks: c.count, every: D.every, maxOpen: D.maxOpen, drain: leak ? D.drain * 0.9 : D.drain, len: D.len,
     };
@@ -139,7 +146,7 @@
     if (c.damage === 'leak') L.liquid = c.liquid;
     if (c.damage === 'air') L.gas = c.gas;
     if (c.damage === 'bubbles') Object.assign(L, { gas: '#d9f4ff', bubbles: true });
-    if (c.damage === 'split') Object.assign(L, { type: 'split', binds: c.count, splitSpeed: D.split, maxGap: 170, cut: TOOLS[c.tool], tip: 'TAPE ACROSS THE GAP!' });
+    if (c.damage === 'split') Object.assign(L, { type: 'split', binds: c.count, splitSpeed: D.split, maxGap: 170, cut: TOOLS[c.tool], tip: tr('TAPE ACROSS THE GAP!') });
     return L;
   }
 
@@ -249,7 +256,7 @@
         if (!c) {
           c = raw;
           cfg.cutout = false;
-          toast('NO PLAIN BACKGROUND TO CUT OUT 🤷');
+          toast(tr('NO PLAIN BACKGROUND TO CUT OUT 🤷'));
         }
       }
       pic = trim(c);
@@ -261,18 +268,18 @@
 
   function loadFile(file) {
     if (!file) return;
-    if (!file.type.startsWith('image/')) return toast("THAT'S NOT A PICTURE 🤔");
+    if (!file.type.startsWith('image/')) return toast(tr("THAT'S NOT A PICTURE 🤔"));
     const url = URL.createObjectURL(file), img = new Image();
     img.onload = () => {
       URL.revokeObjectURL(url);
-      if (!img.naturalWidth || !img.naturalHeight) return toast("COULDN'T OPEN THAT PICTURE 😵");
+      if (!img.naturalWidth || !img.naturalHeight) return toast(tr("COULDN'T OPEN THAT PICTURE 😵"));
       raw = shrink(img);
       cfg.kind = 'image';
       processPicture();
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      toast("COULDN'T OPEN THAT PICTURE 😵");
+      toast(tr("COULDN'T OPEN THAT PICTURE 😵"));
     };
     img.src = url;
   }
@@ -413,7 +420,7 @@
     const fy = V.oy + FLOOR * V.scale, k = Math.min(1, Math.max(0.35, V.scale / 1.2));
     const bg = L.fall ? (L.fall.sky === 'day' ? DT.SKYFALL : DT.FREEFALL) : DT.BACKGROUNDS.find((b) => b.id === L.bg);
     ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
-    const key = `${bg.id}|${V.w}|${V.h}|${V.dpr}`;
+    const key = `${bg.id}|${V.w}|${V.h}|${V.dpr}|${DT.i18n.lang}`;
     if (!bgCache || bgCache.key !== key) bgCache = { key, canvas: DT.paintBackground(bg, V.w, V.h, fy, V.dpr, k) };
     ctx.drawImage(bgCache.canvas, 0, 0, V.w, V.h);
     if (bg.animate) {
@@ -459,7 +466,7 @@
     $('bldPicBox').classList.toggle('hidden', c.kind !== 'image');
     setValue('bldEmoji', c.emoji);
     mark('bldEmojiGrid', (b) => b.textContent === c.emoji);
-    $('bldUpload').textContent = c.image ? '📁 PICK ANOTHER' : '📁 PICK A PICTURE';
+    $('bldUpload').textContent = c.image ? tr('📁 PICK ANOTHER') : tr('📁 PICK A PICTURE');
     $('bldCutout').checked = c.cutout;
     setValue('bldSize', c.size);
     mark('bldMotions', (b) => (b.dataset.id === 'still' ? !c.motions.length : c.motions.includes(b.dataset.id)));
@@ -473,7 +480,7 @@
     $('bldTools').classList.toggle('hidden', !split);
     mark('bldTools', (b) => Number(b.dataset.i) === c.tool);
     mark('bldDiffs', (b) => Number(b.dataset.i) === c.diff);
-    $('bldCountName').textContent = split ? 'STRIPS NEEDED' : 'CRACKS';
+    $('bldCountName').textContent = split ? tr('STRIPS NEEDED') : tr('CRACKS');
     setValue('bldCount', c.count);
     $('bldCountNo').textContent = c.count;
     $('bldPlaceNote').classList.toggle('hidden', !c.motions.includes('fall'));
@@ -489,7 +496,7 @@
   function build() {
     const chip = (attrs, label) => `<button class="bld-chip" ${attrs}>${label}</button>`;
     $('bldEmojiGrid').innerHTML = EMOJI.map((e) => `<button>${e}</button>`).join('');
-    $('bldMotions').innerHTML = chip('data-id="still"', '🗿 Still') + MOTIONS.map((m) => chip(`data-id="${m.id}"`, `${m.icon} ${m.name}`)).join('');
+    $('bldMotions').innerHTML = chip('data-id="still"', tr('🗿 Still')) + MOTIONS.map((m) => chip(`data-id="${m.id}"`, `${m.icon} ${m.name}`)).join('');
     $('bldSpeeds').innerHTML = SPEEDS.map((s, i) => chip(`data-i="${i}"`, `${s.icon} ${s.name}`)).join('');
     $('bldDamage').innerHTML = DAMAGE.map((d) => chip(`data-id="${d.id}"`, `${d.icon} ${d.name}`)).join('');
     $('bldColors').innerHTML = [['liquid', LIQUIDS], ['gas', GASES]].map(([set, list]) => list.map(([c, name]) =>
@@ -528,13 +535,13 @@
       tile.className = 'bld-saved';
       tile.dataset.id = j.id;
       load.className = 'bj-load';
-      load.title = 'Load this job';
+      load.title = tr('Load this job');
       face.className = 'bj-face';
       if (face.tagName === 'IMG') { face.src = j.image; face.alt = ''; } else face.textContent = j.emoji;
       name.className = 'bj-name';
-      name.textContent = j.name || 'Mystery Object';
+      name.textContent = j.name || tr('Mystery Object');
       del.className = 'bj-del';
-      del.title = 'Delete this job';
+      del.title = tr('Delete this job');
       del.textContent = '✖';
       load.append(face, name);
       tile.append(load, del);
@@ -544,15 +551,15 @@
   }
 
   function save() {
-    if (cfg.kind === 'image' && !pic) return toast('PICK A PICTURE FIRST 🖼️');
+    if (cfg.kind === 'image' && !pic) return toast(tr('PICK A PICTURE FIRST 🖼️'));
     const list = saved(), id = cfg.id || `j${Date.now().toString(36)}`, at = list.findIndex((j) => j.id === id);
-    if (at < 0 && list.length >= MAX_JOBS) return toast(`${MAX_JOBS} JOBS MAX. DELETE ONE FIRST 🗑️`);
+    if (at < 0 && list.length >= MAX_JOBS) return toast(tr('{n} JOBS MAX. DELETE ONE FIRST 🗑️', { n: MAX_JOBS }));
     const job = JSON.parse(stored({ ...cfg, id }));
     if (at < 0) list.unshift(job);
     else list[at] = job;
-    if (!DT.store.set(SAVES, JSON.stringify(list))) return toast('NO ROOM LEFT. DELETE A JOB FIRST 🗑️');
+    if (!DT.store.set(SAVES, JSON.stringify(list))) return toast(tr('NO ROOM LEFT. DELETE A JOB FIRST 🗑️'));
     cfg.id = id;
-    toast(at < 0 ? 'JOB SAVED! 💾' : 'JOB UPDATED! 💾');
+    toast(at < 0 ? tr('JOB SAVED! 💾') : tr('JOB UPDATED! 💾'));
     renderMine();
   }
 
@@ -566,13 +573,13 @@
     if (b.classList.contains('bj-load')) return use(job);
     if (!b.classList.contains('armed')) {
       b.classList.add('armed');
-      b.textContent = 'SURE?';
+      b.textContent = tr('SURE?');
       setTimeout(() => { b.classList.remove('armed'); b.textContent = '✖'; }, 2500);
       return;
     }
     DT.store.set(SAVES, JSON.stringify(list.filter((j) => j !== job)));
     if (cfg.id === job.id) cfg.id = '';
-    toast('JOB DELETED 🗑️');
+    toast(tr('JOB DELETED 🗑️'));
     renderMine();
   });
 
@@ -580,7 +587,7 @@
   const saveDraft = () => { if (cfg) DT.store.set(DRAFT, stored(cfg)); };
 
   function open() {
-    if (!cfg) build();
+    build(); // every time: the language may have changed since
     renderBgs();
     renderMine();
     if (!cfg) {
@@ -603,7 +610,7 @@
   }
 
   function play() {
-    if (cfg.kind === 'image' && !pic) return toast('PICK A PICTURE FIRST 🖼️');
+    if (cfg.kind === 'image' && !pic) return toast(tr('PICK A PICTURE FIRST 🖼️'));
     saveDraft();
     Game.playCustom(toLevel(cfg));
   }

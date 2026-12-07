@@ -3,9 +3,7 @@
   const canvas = document.getElementById('canvas');
   const ctx = canvas.getContext('2d');
   const V = (DT.View = { w: 0, h: 0, dpr: 1, scale: 1, ox: 0, oy: 0, hud: 76 });
-  const FLOOR = DT.FLOOR;
-  const IMPACT = 'Impact, Haettenschweiler, "Arial Narrow Bold", "Arial Black", sans-serif';
-  const COMIC = '"Comic Sans MS", "Comic Neue", "Chalkboard SE", cursive';
+  const { FLOOR, FONT, tr } = DT;
   let bgCache = null;
 
   function resize() {
@@ -38,7 +36,7 @@
   function drawBackground() {
     const G = DT.G, { w, h } = V, fy = V.oy + FLOOR * V.scale;
     const bg = scene(G);
-    const key = `${bg.id}|${w}|${h}|${V.dpr}`;
+    const key = `${bg.id}|${w}|${h}|${V.dpr}|${DT.i18n.lang}`; // some backgrounds have words painted on
     if (!bgCache || bgCache.key !== key) bgCache = { key, canvas: DT.paintBackground(bg, w, h, fy, V.dpr) };
     ctx.drawImage(bgCache.canvas, 0, 0, w, h);
     if (!bg.animate) return;
@@ -67,23 +65,23 @@
   }
 
   function drawAltitude(G) {
-    const ft = `${(Math.round(G.alt / 100) * 100).toLocaleString()} FT`;
+    const ft = tr('{n} FT', { n: Math.round(G.alt / 100) * 100 });
     ctx.save();
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.lineJoin = 'round';
-    ctx.font = `16px ${IMPACT}`;
+    ctx.font = `16px ${FONT.impact}`;
     ctx.fillStyle = '#9fd8ff';
-    ctx.fillText('ALTITUDE', -328, -290);
-    ctx.font = `36px ${IMPACT}`;
+    ctx.fillText(tr('ALTITUDE'), -328, -290);
+    ctx.font = `36px ${FONT.impact}`;
     ctx.lineWidth = 6;
     ctx.strokeStyle = '#000';
     ctx.strokeText(ft, -328, -272);
     ctx.fillStyle = '#fff';
     ctx.fillText(ft, -328, -272);
     if (G.state === 'fixed') {
-      const done = G.L.fall.done || 'CHUTE OPEN!';
-      ctx.font = `22px ${IMPACT}`;
+      const done = G.L.fall.done || tr('CHUTE OPEN!');
+      ctx.font = `22px ${FONT.impact}`;
       ctx.strokeText(done, -328, -230);
       ctx.fillStyle = '#9dff6a';
       ctx.fillText(done, -328, -230);
@@ -293,6 +291,7 @@
     ctx.globalAlpha = 1;
   }
 
+  // Words wider than the world box (long translations) shrink to fit it.
   function drawPopups(G) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -303,14 +302,14 @@
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rot);
-      ctx.scale(s, s);
+      ctx.font = p.comic ? `bold ${p.size}px ${FONT.comic}` : `${p.size}px ${FONT.impact}`;
+      const fit = Math.min(1, 640 / ctx.measureText(p.text).width);
+      ctx.scale(s * fit, s * fit);
       ctx.globalAlpha = t > 0.72 ? Math.max(0, 1 - (t - 0.72) / 0.28) : 1;
       if (p.comic) {
-        ctx.font = `bold ${p.size}px ${COMIC}`;
         ctx.fillStyle = 'rgba(0,0,0,0.7)';
         ctx.fillText(p.text, 2, 2);
       } else {
-        ctx.font = `${p.size}px ${IMPACT}`;
         ctx.lineWidth = p.size * 0.16;
         ctx.strokeStyle = '#000';
         ctx.strokeText(p.text, 0, 0);
