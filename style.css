@@ -95,7 +95,26 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   display: flex; align-items: center; justify-content: center;
   background: radial-gradient(rgba(255, 255, 255, .3) 1.6px, transparent 2.2px) 0 0 / 16px 16px, rgba(255, 190, 60, .2);
   padding: 16px;
-  overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin;
+  overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y;
+}
+/* Drawn scrollbar, used everywhere. A flat fill stays smooth when the card is tilted;
+   the tape weave and hard shadows break into pixels at this width.
+   scrollbar-color would make Chrome drop these rules and fall back to the Windows bar. */
+#game *::-webkit-scrollbar { width: 14px; height: 14px; }
+#game *::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+#game *::-webkit-scrollbar-track { background: #efe2b8; border-radius: 7px; }
+#game *::-webkit-scrollbar-thumb {
+  background: #2b2118;
+  border-radius: 7px;
+  border: 2px solid #efe2b8;
+}
+#game *::-webkit-scrollbar-thumb:hover { background: #4a3b28; }
+#game *::-webkit-scrollbar-corner { background: transparent; }
+@supports not selector(::-webkit-scrollbar) {
+  .screen, .level-grid, .style-scroll, .trophy-grid, .bld-form, .bld-mine-row, .bld {
+    scrollbar-width: auto;
+    scrollbar-color: #6b7076 #fff6d4;
+  }
 }
 .screen.see-through { background: rgba(255, 220, 120, .12); }
 /* cartoon sunburst slowly spinning behind the main menu and the stage openers (fixed: must not make the screen scroll) */
