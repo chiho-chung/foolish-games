@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>DUCT TAPE FIXES EVERYTHING™</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game">
+    <canvas id="canvas"></canvas>
+    <div id="fryLayer"></div>
+
+    <div id="hud" class="hidden">
+      <div class="hud-left">
+        <button id="btnPause" class="icon-btn pause-btn" title="Pause (Esc)" aria-label="Pause">II</button>
+        <div class="hud-job" id="hudJob">JOB 1-1</div>
+        <div class="hud-name meme" id="hudName"></div>
+      </div>
+      <div class="hud-center">
+        <div class="bar"><div class="bar-fill" id="integrityFill"></div><span class="bar-label">INTEGRITY</span></div>
+        <div class="hud-task meme" id="hudTask"></div>
+      </div>
+      <div class="hud-right">
+        <div class="hud-score meme" id="hudScore">0</div>
+        <div class="hud-lives" id="hudLives"></div>
+      </div>
+    </div>
+
+    <div id="combo" class="combo meme hidden"></div>
+
+    <section id="screenTitle" class="screen">
+      <div class="title-wrap">
+        <div class="roll"><div class="roll-tail"></div><div class="roll-big"></div></div>
+        <h1 class="title">
+          <span class="t1 meme">DUCT TAPE</span>
+          <span class="t2">FIXES EVERYTHING™</span>
+        </h1>
+        <p class="tagline meme">If you can't fix it with duct tape,<br />you didn't use enough duct tape.</p>
+        <button class="tape-btn" id="btnPlay">START FIXING</button>
+        <div class="title-buttons">
+          <button class="tape-btn alt" id="btnLevels">🗺️ STAGES</button>
+          <button class="tape-btn alt" id="btnStyle">🎨 STYLE</button>
+          <button class="tape-btn alt" id="btnTrophies">🏆 TROPHIES</button>
+        </div>
+        <p class="how">Drag to rip a strip of tape, let go to <b>SLAP</b> it over the cracks.<br />Fix the thing before it explodes. That's it. That's the game.<br />Pro tip: <b>ONE strip per crack</b> = big COMBO + ★★★★★</p>
+        <p class="boot-fail" id="bootFail">😵 The game couldn't start in this browser.<br />Open <b>index.html</b> in Chrome, Edge or Firefox.</p>
+      </div>
+    </section>
+
+    <section id="screenIntro" class="screen see-through hidden">
+      <div class="intro-card chapter-card hidden" id="introChapter">
+        <div class="chapter-emoji" id="chapterEmoji" aria-hidden="true"></div>
+        <div class="intro-stage" id="introStage"></div>
+        <div class="intro-name meme" id="chapterName"></div>
+        <div class="intro-story" id="introStory"></div>
+        <div class="intro-skip">tap to continue</div>
+      </div>
+      <div class="intro-card" id="introJobCard">
+        <div class="intro-job" id="introJob"></div>
+        <div class="intro-name meme" id="introName"></div>
+        <div class="intro-text" id="introText"></div>
+        <div class="intro-skip">tap to start</div>
+      </div>
+    </section>
+
+    <section id="screenFixed" class="screen see-through hidden">
+      <div class="card">
+        <div class="reaction" id="fixedFace" aria-hidden="true"></div>
+        <div class="stamp">FIXED ✔</div>
+        <div class="stars" id="stars"></div>
+        <div class="star-note" id="starNote"></div>
+        <div class="review" id="reviewText"></div>
+        <table class="tally" id="tally"></table>
+        <div class="end-buttons">
+          <button class="tape-btn" id="btnNext">NEXT JOB ➜</button>
+          <button class="tape-btn alt" id="btnShareFix">📸 SHARE</button>
+          <button class="tape-btn alt" id="btnMenuFixed">MAIN MENU 🏠</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screenStage" class="screen see-through hidden">
+      <div class="card stage-clear">
+        <div class="reaction" id="stageFace" aria-hidden="true"></div>
+        <div class="stamp">STAGE CLEAR ✔</div>
+        <div class="end-title" id="stageName"></div>
+        <div class="review" id="stageOutro"></div>
+        <table class="tally" id="stageTally"></table>
+        <div class="end-buttons">
+          <button class="tape-btn" id="btnNextStage">NEXT STAGE ➜</button>
+          <button class="tape-btn alt" id="btnStageMap">🗺️ STAGE MAP</button>
+          <button class="tape-btn alt" id="btnMenuStage">MAIN MENU 🏠</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screenBroken" class="screen see-through hidden">
+      <div class="card broken">
+        <div class="reaction" id="brokenFace" aria-hidden="true"></div>
+        <div class="big-fail" id="failTitle">SKILL ISSUE</div>
+        <div class="fail-sub" id="failSub"></div>
+        <div class="end-buttons">
+          <button class="tape-btn" id="btnRetry">TRY AGAIN (MORE TAPE)</button>
+          <button class="tape-btn alt" id="btnMenuBroken">MAIN MENU 🏠</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screenPause" class="screen hidden">
+      <div class="card">
+        <div class="reaction zzz" aria-hidden="true">😴</div>
+        <div class="end-title">PAUSED</div>
+        <div class="fail-sub" id="pauseSub"></div>
+        <div class="end-buttons">
+          <button class="tape-btn" id="btnResume">RESUME ➜</button>
+          <button class="tape-btn alt" id="btnMenuPause">MAIN MENU 🏠</button>
+        </div>
+        <p class="pause-note">Main menu ends this run. Your best score is still saved.</p>
+      </div>
+    </section>
+
+    <section id="screenEnd" class="screen hidden">
+      <div class="card end">
+        <div class="reaction" id="endFace" aria-hidden="true"></div>
+        <div class="end-title" id="endTitle"></div>
+        <div class="rank" id="endRank"></div>
+        <ul class="end-stats" id="endStats"></ul>
+        <div class="end-buttons">
+          <button class="tape-btn" id="btnAgain">PLAY AGAIN</button>
+          <button class="tape-btn alt hidden" id="btnLoop">ENDLESS MODE ➜</button>
+          <button class="tape-btn alt" id="btnShare">COPY BRAG 📋</button>
+          <button class="tape-btn alt" id="btnTrophiesEnd">🏆 TROPHIES</button>
+          <button class="tape-btn alt" id="btnMenuEnd">MAIN MENU 🏠</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screenTrophies" class="screen hidden">
+      <div class="card trophy-case">
+        <div class="end-title">TROPHY CASE 🏆</div>
+        <div class="trophy-count" id="trophyCount"></div>
+        <div class="trophy-grid" id="trophyGrid"></div>
+        <button class="tape-btn" id="btnTrophyBack">BACK ➜</button>
+      </div>
+    </section>
+
+    <section id="screenLevels" class="screen hidden">
+      <div class="card picker">
+        <div class="end-title" id="levelsTitle">PICK A STAGE 🗺️</div>
+        <div class="picker-sub" id="levelsSub"></div>
+        <div class="level-grid" id="levelGrid"></div>
+        <button class="tape-btn" id="btnLevelsBack">BACK ➜</button>
+      </div>
+    </section>
+
+    <section id="screenStyle" class="screen hidden">
+      <div class="card picker">
+        <div class="end-title">PICK YOUR DRIP 🎨</div>
+        <div class="picker-sub">Fix jobs and earn trophies to unlock more.</div>
+        <div class="style-scroll">
+          <div class="style-head">BACKGROUND</div>
+          <div class="style-grid" id="bgGrid"></div>
+          <div class="style-head">TAPE</div>
+          <div class="style-grid" id="tapeGrid"></div>
+        </div>
+        <button class="tape-btn" id="btnStyleBack">BACK ➜</button>
+      </div>
+    </section>
+
+    <section id="screenShare" class="screen hidden">
+      <div class="card share-card">
+        <div class="end-title">SHOW IT OFF 📸</div>
+        <div class="share-media">
+          <div class="share-col">
+            <div class="share-head">📷 PIC</div>
+            <div class="share-preview pic"><img id="shareShot" alt="Your fixed job" /></div>
+            <div class="share-row">
+              <button class="sbtn x" id="shareX" title="Post the pic on X">X</button>
+              <button class="sbtn fb" id="shareFb" title="Post the pic on Facebook">Facebook</button>
+              <button class="sbtn save" id="btnSaveShot" title="Save the pic">⬇ SAVE PIC</button>
+            </div>
+          </div>
+          <div class="share-col">
+            <div class="share-head">🎬 REEL</div>
+            <div class="share-preview reel">
+              <video id="shareReel" muted loop playsinline></video>
+              <div class="reel-wait" id="reelWait"></div>
+              <div class="reel-sound hidden" id="reelSound">🔇 tap for sound</div>
+            </div>
+            <div class="share-row">
+              <button class="sbtn tt" id="shareTt" title="Post the reel on TikTok">TikTok</button>
+              <button class="sbtn yt" id="shareYt" title="Post the reel on YouTube Shorts">▶&#xFE0E; YouTube</button>
+              <button class="sbtn save" id="btnSaveReel" title="Save the reel">⬇ SAVE REEL</button>
+            </div>
+          </div>
+        </div>
+        <p class="share-caption"><span id="shareCaption"></span></p>
+        <div class="share-actions">
+          <button class="tape-btn alt" id="shareCopy">📋 COPY CAPTION</button>
+          <button class="tape-btn alt hidden" id="shareMore">📤 MORE APPS</button>
+        </div>
+        <p class="share-hint" id="shareHint"></p>
+        <button class="tape-btn" id="btnShareBack">BACK ➜</button>
+      </div>
+    </section>
+
+    <div id="toolbar">
+      <button id="btnSound" class="icon-btn" title="Sound (M)">🔊</button>
+      <button id="btnFry" class="icon-btn" title="Deep fry mode">🔥</button>
+    </div>
+    <div id="toast" class="toast hidden"></div>
+    <div id="trophyPop" class="trophy-pop hidden" role="status">
+      <div class="tp-icon" id="tpIcon"></div>
+      <div>
+        <div class="tp-head">🏆 TROPHY UNLOCKED</div>
+        <div class="tp-name" id="tpName"></div>
+        <div class="tp-desc" id="tpDesc"></div>
+        <div class="tp-reward hidden" id="tpReward"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/levels.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/trophies.js"></script>
+  <script src="js/tape.js"></script>
+  <script src="js/backgrounds.js"></script>
+  <script src="js/unlocks.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/reel.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>

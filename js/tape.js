@@ -1,0 +1,380 @@
+(function () {
+  const DT = (window.DT = window.DT || {});
+  const { rand } = DT;
+  const K = (DT.SPRITE_K = 2); // sprites are rendered at 2x for crispness
+  const EMOJI_FONT = (DT.EMOJI_FONT = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji","Twemoji Mozilla",sans-serif');
+
+  function distSeg(p, a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const l2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2));
+    return Math.hypot(a.x + t * dx - p.x, a.y + t * dy - p.y);
+  }
+  DT.distSeg = distSeg;
+
+  // ---------- emoji sprite + pixel mask (so cracks land on the actual object) ----------
+  function analyze(data, W) {
+    let minX = W, minY = W, maxX = -1, maxY = -1;
+    for (let y = 0; y < W; y += 2) {
+      for (let x = 0; x < W; x += 2) {
+        if (data[(y * W + x) * 4 + 3] > 128) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX < 0) return null;
+    const cx = ((minX + maxX) / 2 - W / 2) / K;
+    const cy = ((minY + maxY) / 2 - W / 2) / K;
+    const w = (maxX - minX) / K, h = (maxY - minY) / K;
+    const solid = (lx, ly) => {
+      const px = Math.round((lx + cx) * K + W / 2), py = Math.round((ly + cy) * K + W / 2);
+      if (px < 0 || py < 0 || px >= W || py >= W) return false;
+      return data[(py * W + px) * 4 + 3] > 140;
+    };
+    const interior = [];
+    for (let y = -h / 2; y <= h / 2; y += 7) {
+      for (let x = -w / 2; x <= w / 2; x += 7) {
+        if (solid(x, y) && solid(x + 9, y) && solid(x - 9, y) && solid(x, y + 9) && solid(x, y - 9)) interior.push({ x, y });
+      }
+    }
+    return { cx, cy, w, h, solid, interior };
+  }
+
+  function buildSprite(emoji, size) {
+    const D = Math.ceil(size * 1.5), W = D * K;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = W;
+    const g = canvas.getContext('2d', { willReadFrequently: true });
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = `${size * K}px ${EMOJI_FONT}`;
+    g.fillText(emoji, W / 2, W / 2);
+    let info = analyze(g.getImageData(0, 0, W, W).data, W);
+    if (!info || info.interior.length < 30) {
+      // No emoji font? Fix a cardboard box instead.
+      g.clearRect(0, 0, W, W);
+      const s = size * K * 0.8;
+      g.fillStyle = '#c8a165';
+      g.fillRect(W / 2 - s / 2, W / 2 - s / 2, s, s);
+      g.strokeStyle = '#6b4a22';
+      g.lineWidth = 8 * K;
+      g.strokeRect(W / 2 - s / 2, W / 2 - s / 2, s, s);
+      g.fillStyle = '#6b4a22';
+      g.font = `bold ${size * K * 0.13}px sans-serif`;
+      g.fillText('FRAGILE', W / 2, W / 2);
+      info = analyze(g.getImageData(0, 0, W, W).data, W);
+    }
+    return { canvas, D, W, ...info };
+  }
+  DT.buildSprite = buildSprite;
+
+  // ---------- cracks ----------
+  function samplePolyline(pts, step) {
+    const out = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / step));
+      for (let k = 0; k < n; k++) out.push({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n });
+    }
+    out.push(pts[pts.length - 1]);
+    return out;
+  }
+
+  const covers = (st, p) => distSeg(p, st.a, st.b) <= st.hw - 2;
+
+  function makeCrack(sp, strips, lenRange) {
+    const [minL, maxL] = lenRange || [60, 110];
+    if (!sp.interior.length) return null;
+    for (let attempt = 0; attempt < 90; attempt++) {
+      const s = sp.interior[Math.floor(Math.random() * sp.interior.length)];
+      const L = rand(minL, maxL) * (attempt > 55 ? 0.6 : 1);
+      const ang = rand(0, Math.PI * 2);
+      const dx = Math.cos(ang), dy = Math.sin(ang);
+      const n = Math.max(4, Math.round(L / 15));
+      const pts = [];
+      let bad = false;
+      for (let i = 0; i <= n && !bad; i++) {
+        const t = i / n - 0.5;
+        const off = i === 0 || i === n ? 0 : rand(-7, 7);
+        const p = { x: s.x + dx * L * t - dy * off, y: s.y + dy * L * t + dx * off };
+        if (!sp.solid(p.x, p.y)) bad = true;
+        pts.push(p);
+      }
+      if (bad) continue;
+      const samples = samplePolyline(pts, 6);
+      const covered = samples.map((p) => strips.some((st) => covers(st, p)));
+      const frac = covered.filter(Boolean).length / samples.length;
+      if (attempt < 70 && frac > 0.25) continue; // prefer fresh, untaped spots
+
+      const branches = [];
+      const nb = Math.random() < 0.7 ? 1 + (Math.random() < 0.4 ? 1 : 0) : 0;
+      for (let k = 0; k < nb; k++) {
+        const bp = pts[1 + Math.floor(Math.random() * (n - 1))];
+        const ba = ang + (Math.random() < 0.5 ? 1 : -1) * rand(0.5, 1.1);
+        const bl = rand(8, 16);
+        branches.push([bp, { x: bp.x + Math.cos(ba) * bl, y: bp.y + Math.sin(ba) * bl }]);
+      }
+      return { pts, branches, samples, covered, fixed: false, hits: 0, grow: 0, heat: 0, phase: rand(0, 6), bornAt: 0 };
+    }
+    return null;
+  }
+  DT.makeCrack = makeCrack;
+
+  DT.coverFrac = (c) => c.covered.filter(Boolean).length / c.samples.length;
+
+  // Slap a strip on: mark covered crack samples, count strips per crack (hits), return cracks that are now fully taped.
+  DT.applyStrip = function (strip, cracks) {
+    const fixed = [];
+    let touched = false;
+    for (const c of cracks) {
+      if (c.fixed) continue;
+      let count = 0, hit = false;
+      for (let i = 0; i < c.samples.length; i++) {
+        if (!c.covered[i] && covers(strip, c.samples[i])) { c.covered[i] = true; hit = true; }
+        if (c.covered[i]) count++;
+      }
+      if (hit) { c.hits++; touched = true; }
+      if (count / c.samples.length >= 0.88) { c.fixed = true; fixed.push(c); }
+    }
+    return { fixed, touched };
+  };
+
+  function crackPath(ctx, pts, grow) {
+    const n = pts.length - 1, upto = grow * n;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i <= n; i++) {
+      if (i <= upto) { ctx.lineTo(pts[i].x, pts[i].y); continue; }
+      const f = upto - (i - 1);
+      if (f > 0) ctx.lineTo(pts[i - 1].x + (pts[i].x - pts[i - 1].x) * f, pts[i - 1].y + (pts[i].y - pts[i - 1].y) * f);
+      break;
+    }
+  }
+
+  DT.drawCrack = function (ctx, c, t) {
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    crackPath(ctx, c.pts, c.grow);
+    ctx.strokeStyle = 'rgba(20,10,10,0.92)';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    if (c.grow >= 1 && c.branches.length) {
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (const [p, q] of c.branches) { ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); }
+      ctx.stroke();
+    }
+    ctx.translate(1.5, 1.5);
+    crackPath(ctx, c.pts, c.grow);
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  // The still-untaped bits of an open crack. Drawn above the tape so you can see what's left.
+  // Glows wider, faster and hotter the longer it has been left open (c.heat 0..1).
+  DT.drawCrackRemaining = function (ctx, c) {
+    if (c.fixed) return;
+    const s = c.samples, last = Math.floor(c.grow * (s.length - 1));
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    let pen = false;
+    for (let i = 0; i < last; i++) {
+      if (c.covered[i] && c.covered[i + 1]) { pen = false; continue; }
+      if (!pen) ctx.moveTo(s[i].x, s[i].y);
+      ctx.lineTo(s[i + 1].x, s[i + 1].y);
+      pen = true;
+    }
+    const pulse = 0.5 + 0.5 * Math.sin(c.phase);
+    ctx.strokeStyle = `rgba(255,${Math.round(40 + 150 * c.heat * pulse)},40,${0.3 + 0.6 * pulse})`;
+    ctx.lineWidth = 16 + 12 * c.heat;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(20,10,10,0.95)';
+    ctx.lineWidth = 5 + 2 * c.heat;
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  // ---------- tape strips ----------
+  const jag = () => Array.from({ length: 7 }, (_, i) => (i % 2 ? 1 : -1) * rand(1.5, 6));
+
+  DT.makeStrip = (a, b) => ({ a: { x: a.x, y: a.y }, b: { x: b.x, y: b.y }, hw: 23, j1: jag(), j2: jag(), shade: rand(-12, 12), pop: 0 });
+
+  function stripPath(ctx, len, s) {
+    const n = s.j1.length, hw = s.hw;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const y = -hw + (2 * hw * i) / (n - 1);
+      if (i) ctx.lineTo(s.j1[i], y);
+      else ctx.moveTo(s.j1[i], y);
+    }
+    for (let i = n - 1; i >= 0; i--) ctx.lineTo(len + s.j2[i], -hw + (2 * hw * i) / (n - 1));
+    ctx.closePath();
+  }
+
+  // ---------- tape types ----------
+  // Pattern tiles are drawn once; patterns are made per context (the game canvas and the style-preview canvases).
+  const tiles = {}, patterns = new WeakMap();
+  function pat(ctx, id, size, draw) {
+    let m = patterns.get(ctx);
+    if (!m) patterns.set(ctx, (m = {}));
+    if (!m[id]) {
+      if (!tiles[id]) {
+        const c = document.createElement('canvas');
+        c.width = c.height = size;
+        draw(c.getContext('2d'), size);
+        tiles[id] = c;
+      }
+      m[id] = ctx.createPattern(tiles[id], 'repeat');
+    }
+    return m[id];
+  }
+
+  // Shading across the tape width (dark edge, highlight, body, shadow, dark edge), cached on the strip.
+  function band(ctx, s, key, stops) {
+    const f = (s.fills ||= {});
+    if (!f[key]) {
+      const g = ctx.createLinearGradient(0, -s.hw, 0, s.hw);
+      stops.forEach((c, i) => g.addColorStop([0, 0.16, 0.5, 0.86, 1][i], c));
+      f[key] = g;
+    }
+    return f[key];
+  }
+  const grey = (v, b = 0) => `rgb(${v | 0},${(v + 3 + b) | 0},${(v + 7 + b) | 0})`;
+  const greyBand = (v) => [grey(v - 55), grey(v + 35), grey(v), grey(v - 18), grey(v - 60)];
+  const SHADE = ['rgba(0,0,0,0.35)', 'rgba(255,255,255,0.22)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.12)', 'rgba(0,0,0,0.4)'];
+
+  function fillWith(ctx, style) { ctx.fillStyle = style; ctx.fill(); }
+
+  const weave = (ctx) => pat(ctx, 'weave', 8, (g) => {
+    g.lineWidth = 1;
+    g.strokeStyle = 'rgba(30,30,30,0.28)';
+    g.beginPath(); g.moveTo(0, 0.5); g.lineTo(8, 0.5); g.moveTo(0, 4.5); g.lineTo(8, 4.5); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,0.16)';
+    g.beginPath(); g.moveTo(2.5, 0); g.lineTo(2.5, 8); g.moveTo(6.5, 0); g.lineTo(6.5, 8); g.stroke();
+  });
+
+  function heart(g, x, y, r) {
+    g.beginPath();
+    g.moveTo(x, y + r);
+    g.bezierCurveTo(x - r * 1.6, y - r * 0.2, x - r * 0.6, y - r * 1.4, x, y - r * 0.4);
+    g.bezierCurveTo(x + r * 0.6, y - r * 1.4, x + r * 1.6, y - r * 0.2, x, y + r);
+    g.fill();
+  }
+
+  // need: trophy id that unlocks it (a job's key = pass that job). No need = free from the start.
+  // fill(ctx, s, len) paints the strip body; the strip outline is the current path.
+  DT.TAPES = [
+    { id: 'gray', name: 'Classic Gray', roll: '#8f949a', edge: 'rgba(35,35,35,0.85)',
+      fill(ctx, s) { fillWith(ctx, band(ctx, s, 'gray', greyBand(168 + s.shade))); fillWith(ctx, weave(ctx)); } },
+    { id: 'black', name: 'Gaffer Black', roll: '#2b2b2e', edge: 'rgba(0,0,0,0.9)',
+      fill(ctx, s) { fillWith(ctx, band(ctx, s, 'black', greyBand(70 + s.shade * 0.4))); fillWith(ctx, weave(ctx)); } },
+    { id: 'caution', name: 'Caution Stripes', need: 'skill', roll: '#ffd400', edge: '#1a1a1a',
+      fill(ctx, s) {
+        fillWith(ctx, band(ctx, s, 'caution', ['#b38f00', '#ffeb5c', '#ffd400', '#e6bd00', '#a88600']));
+        fillWith(ctx, pat(ctx, 'caution', 28, (g, S) => {
+          g.fillStyle = 'rgba(20,20,20,0.9)';
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(S / 2, 0); g.lineTo(0, S / 2); g.fill();
+          g.beginPath(); g.moveTo(S, 0); g.lineTo(S, S / 2); g.lineTo(S / 2, S); g.lineTo(0, S); g.fill();
+        }));
+      } },
+    { id: 'camo', name: 'Camo', need: 'job3', roll: '#5b6b33', edge: '#2c3318',
+      fill(ctx, s) {
+        fillWith(ctx, pat(ctx, 'camo', 72, (g, S) => {
+          g.fillStyle = '#6b7a3c';
+          g.fillRect(0, 0, S, S);
+          for (let i = 0; i < 12; i++) {
+            const x = rand(0, S), y = rand(0, S), rx = rand(6, 15), ry = rand(4, 10), a = rand(0, Math.PI);
+            g.fillStyle = ['#46562a', '#8f8a52', '#3b3220'][i % 3];
+            // drawn 9 times so blobs wrap around the tile edges seamlessly
+            for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
+              g.beginPath(); g.ellipse(x + ox, y + oy, rx, ry, a, 0, Math.PI * 2); g.fill();
+            }
+          }
+        }));
+        fillWith(ctx, band(ctx, s, 'shade', SHADE));
+      } },
+    { id: 'tp', name: 'Toilet Paper', need: 'job5', roll: '#f4f1e8', edge: 'rgba(140,130,110,0.85)',
+      fill(ctx, s, len) {
+        fillWith(ctx, band(ctx, s, 'tp', ['#d6d0c2', '#ffffff', '#f7f4ec', '#ebe6d8', '#cfc8b8']));
+        fillWith(ctx, pat(ctx, 'quilt', 10, (g) => { g.fillStyle = 'rgba(150,140,120,0.35)'; g.beginPath(); g.arc(5, 5, 1.3, 0, Math.PI * 2); g.fill(); }));
+        const perf = new Path2D(); // separate path: the strip outline must survive for the edge stroke
+        for (let x = 44; x < len - 10; x += 44) { perf.moveTo(x, -s.hw); perf.lineTo(x, s.hw); }
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = 'rgba(120,110,90,0.6)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke(perf);
+        ctx.restore();
+      } },
+    { id: 'hearts', name: 'Pink Hearts', need: 'job7', roll: '#ff7eb6', edge: '#8a1f4f',
+      fill(ctx, s) {
+        fillWith(ctx, band(ctx, s, 'hearts', ['#c23f78', '#ffb8d6', '#ff7eb6', '#f0609f', '#b83570']));
+        fillWith(ctx, pat(ctx, 'hearts', 30, (g) => { g.fillStyle = 'rgba(255,255,255,0.7)'; heart(g, 8, 9, 4.5); heart(g, 23, 23, 3.5); }));
+      } },
+    { id: 'rainbow', name: 'Rainbow', need: 'combo9', roll: '#ff5fa2', edge: 'rgba(60,20,90,0.8)',
+      fill(ctx, s) {
+        fillWith(ctx, pat(ctx, 'rainbow', 160, (g, S) => {
+          const gr = g.createLinearGradient(0, 0, S, 0);
+          ['#ff4d4d', '#ffa64d', '#ffe14d', '#5ce65c', '#4dc3ff', '#9d6bff', '#ff4d4d'].forEach((c, i, a) => gr.addColorStop(i / (a.length - 1), c));
+          g.fillStyle = gr;
+          g.fillRect(0, 0, S, S);
+        }));
+        fillWith(ctx, band(ctx, s, 'shade', SHADE));
+        fillWith(ctx, weave(ctx));
+      } },
+    { id: 'gold', name: 'Solid Gold', need: 'deity', roll: '#e8b923', edge: '#5c4300',
+      fill(ctx, s) {
+        fillWith(ctx, band(ctx, s, 'gold', ['#7a5a00', '#fff2a8', '#e8b923', '#c99a10', '#6e5000']));
+        fillWith(ctx, pat(ctx, 'shine', 40, (g, S) => {
+          g.strokeStyle = 'rgba(255,255,255,0.35)';
+          g.lineWidth = 3;
+          g.beginPath(); g.moveTo(0, S); g.lineTo(S, 0); g.stroke();
+        }));
+      } },
+  ];
+
+  DT.drawStrip = function (ctx, s, alpha = 1, pop = 1, tape = DT.Unlocks.tape()) {
+    const dx = s.b.x - s.a.x, dy = s.b.y - s.a.y, len = Math.hypot(dx, dy);
+    if (len < 2) return;
+    ctx.save();
+    ctx.translate((s.a.x + s.b.x) / 2, (s.a.y + s.b.y) / 2);
+    ctx.rotate(Math.atan2(dy, dx));
+    if (pop !== 1) ctx.scale(pop, pop);
+    ctx.translate(-len / 2, 0);
+    ctx.globalAlpha = alpha;
+    stripPath(ctx, len, s);
+    tape.fill(ctx, s, len);
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    ctx.fillRect(6, -s.hw * 0.62, len - 12, s.hw * 0.2);
+    ctx.strokeStyle = tape.edge;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  DT.drawRoll = function (ctx, x, y, r, rot, tape = DT.Unlocks.tape()) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.fillStyle = tape.roll;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+    ctx.lineWidth = Math.max(1, r * 0.06);
+    for (let k = 0.6; k < 1; k += 0.13) { ctx.beginPath(); ctx.arc(0, 0, r * k, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.fillStyle = '#d6c08f';
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(35,22,10,0.92)';
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.38, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.fillRect(-r * 0.15, -r * 0.92, r * 0.3, r * 0.2);
+    ctx.restore();
+  };
+})();
