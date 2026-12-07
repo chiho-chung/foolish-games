@@ -278,8 +278,8 @@
   // need: trophy id that unlocks it (a job's key = pass that job). No need = free from the start.
   // fill(ctx, s, len) paints the strip body; the strip outline is the current path.
   DT.TAPES = [
-    { id: 'gray', name: 'Classic Gray', roll: '#8f949a', edge: 'rgba(35,35,35,0.85)',
-      fill(ctx, s) { fillWith(ctx, band(ctx, s, 'gray', greyBand(168 + s.shade))); fillWith(ctx, weave(ctx)); } },
+    { id: 'gray', name: 'Classic Gray', roll: '#f3f5f7', edge: 'rgba(35,35,35,0.85)',
+      fill(ctx, s) { fillWith(ctx, band(ctx, s, 'gray', greyBand(208 + s.shade))); fillWith(ctx, weave(ctx)); } },
     { id: 'black', name: 'Gaffer Black', roll: '#2b2b2e', edge: 'rgba(0,0,0,0.9)',
       fill(ctx, s) { fillWith(ctx, band(ctx, s, 'black', greyBand(70 + s.shade * 0.4))); fillWith(ctx, weave(ctx)); } },
     { id: 'caution', name: 'Caution Stripes', need: 'skill', roll: '#ffd400', edge: '#1a1a1a',

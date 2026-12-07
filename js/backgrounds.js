@@ -872,6 +872,93 @@
         }
       } },
 
+    { id: 'restaurant', name: 'Restaurant', need: 'stage_restaurant', rolls: true,
+      decor: [['🍴', -0.2], ['🍷', 0.3], ['🧂', 0], ['🥖', -0.3], ['🕯️', 0.2], ['🍝', 0.1]],
+      paint(g, w, h, fy, k) {
+        const s = Math.max(k, 0.4);
+        const wall = g.createLinearGradient(0, 0, 0, fy);
+        wall.addColorStop(0, '#7a2430');
+        wall.addColorStop(1, '#c45a4a');
+        g.fillStyle = wall;
+        g.fillRect(0, 0, w, fy);
+        const rail = fy * 0.72;
+        g.fillStyle = '#5c1c24';
+        g.fillRect(0, rail, w, fy - rail);
+        g.fillStyle = '#f2d7a2';
+        g.fillRect(0, rail - 8 * s, w, 10 * s);
+        for (let x = w * 0.18; x < w; x += w * 0.32) {
+          glow(g, x, fy * 0.16, 90 * s, 'rgba(255,210,120,0.55)');
+          g.fillStyle = '#2a1810';
+          g.fillRect(x - 2 * s, 0, 4 * s, fy * 0.1);
+          g.fillStyle = '#f6e27a';
+          g.beginPath(); g.arc(x, fy * 0.14, 10 * s, 0, TAU); g.fill();
+        }
+        const bw = Math.min(w * 0.34, 220 * s), bh = fy * 0.28, bx = w * 0.62, by = fy * 0.18;
+        g.fillStyle = '#1a120e';
+        g.fillRect(bx - 6 * s, by - 6 * s, bw + 12 * s, bh + 12 * s);
+        g.fillStyle = '#f7f1e1';
+        g.fillRect(bx, by, bw, bh);
+        g.fillStyle = '#7a2430';
+        g.textAlign = 'center';
+        g.textBaseline = 'top';
+        g.font = `bold ${bh * 0.22}px ${FONT.impact}`;
+        g.fillText(tr('TONIGHT'), bx + bw / 2, by + bh * 0.08, bw * 0.9);
+        g.font = `${bh * 0.16}px ${FONT.comic}`;
+        g.fillText(tr('SOUP  ·  PIZZA  ·  TAPE'), bx + bw / 2, by + bh * 0.42, bw * 0.9);
+        g.fillText(tr('NO SUBSTITUTIONS'), bx + bw / 2, by + bh * 0.68, bw * 0.9);
+        vignette(g, w, h, fy, 'rgba(255,220,160,0.12)', 'rgba(40,0,0,0.4)');
+        const tileW = 48 * s;
+        g.fillStyle = '#6b3a28';
+        g.fillRect(0, fy, w, h - fy);
+        g.fillStyle = '#c9844a';
+        for (let y = fy, row = 0; y < h; y += tileW, row++) {
+          for (let x = (row % 2) * tileW; x < w; x += tileW * 2) g.fillRect(x, y, tileW, tileW);
+        }
+        g.fillStyle = 'rgba(255,255,255,0.18)';
+        g.fillRect(0, fy, w, 5 * s);
+      } },
+
+    { id: 'hospital', name: 'Hospital', need: 'stage_hospital', rolls: true,
+      decor: [['🩺', 0], ['💊', -0.3], ['💉', 0.4], ['🌡️', -0.1], ['🧴', 0.2], ['🩹', 0.1]],
+      paint(g, w, h, fy, k) {
+        const s = Math.max(k, 0.4);
+        const wall = g.createLinearGradient(0, 0, 0, fy);
+        wall.addColorStop(0, '#e7f6f4');
+        wall.addColorStop(1, '#b7ddd8');
+        g.fillStyle = wall;
+        g.fillRect(0, 0, w, fy);
+        const stripe = fy * 0.62;
+        g.fillStyle = '#2f9aa8';
+        g.fillRect(0, stripe, w, 16 * s);
+        const cx = w * 0.14, cy = fy * 0.28, cr = Math.min(w, fy) * 0.09;
+        g.fillStyle = '#e23b3b';
+        g.fillRect(cx - cr, cy - cr * 0.28, cr * 2, cr * 0.56);
+        g.fillRect(cx - cr * 0.28, cy - cr, cr * 0.56, cr * 2);
+        g.strokeStyle = '#ffffff';
+        g.lineWidth = 3 * s;
+        g.strokeRect(cx - cr - 4 * s, cy - cr - 4 * s, cr * 2 + 8 * s, cr * 2 + 8 * s);
+        const ww = w * 0.22, wh = fy * 0.32, wx = w * 0.68, wy = fy * 0.16;
+        g.fillStyle = '#d7f1ff';
+        g.fillRect(wx, wy, ww, wh);
+        g.strokeStyle = '#8aa8b5';
+        g.lineWidth = 4 * s;
+        g.strokeRect(wx, wy, ww, wh);
+        g.beginPath();
+        g.moveTo(wx + ww / 2, wy); g.lineTo(wx + ww / 2, wy + wh);
+        g.moveTo(wx, wy + wh / 2); g.lineTo(wx + ww, wy + wh / 2);
+        g.stroke();
+        vignette(g, w, h, fy, 'rgba(255,255,255,0.2)', 'rgba(0,40,50,0.28)');
+        g.fillStyle = '#e8eef0';
+        g.fillRect(0, fy, w, h - fy);
+        const t = 36 * s;
+        g.strokeStyle = 'rgba(140,160,168,0.7)';
+        g.lineWidth = 1.5 * s;
+        for (let x = 0; x <= w; x += t) { g.beginPath(); g.moveTo(x, fy); g.lineTo(x, h); g.stroke(); }
+        for (let y = fy; y <= h; y += t) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+        g.fillStyle = '#ffffff';
+        g.fillRect(0, fy, w, 6 * s);
+      } },
+
     { id: 'stadium', name: 'Stadium', need: 'stage_olympics',
       decor: [['🏅', 0], ['📣', -0.2], ['🥇', 0.15], ['🏆', 0], ['🎉', 0.2], ['📸', -0.15]],
       paint(g, w, h, fy, k) {
