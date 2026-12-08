@@ -6,7 +6,18 @@
   DT.MAX_LEN = 380;    // longest strip you can rip
   DT.TAPE_ALPHA = 0.55; // tape is see-through so the cracks underneath stay visible
   // An open crack drains `drain` x (start + perSec x seconds open), up to max. Left open `warnAfter` seconds, it screams.
-  DT.RAMP = { start: 0.75, perSec: 1.0, max: 6, warnAfter: 1.6 };
+  // perStage: each later stage multiplies start/perSec (and slightly raises max / shortens warnAfter).
+  // motionPerStage: each later stage bumps shake, slide, sway, bounce, float and spin a little.
+  DT.RAMP = { start: 0.75, perSec: 1.0, max: 6, warnAfter: 1.6, perStage: 0.07, motionPerStage: 0.045 };
+  DT.rampFor = (stage = 0) => {
+    const R = DT.RAMP, s = Math.max(0, stage), hard = 1 + s * R.perStage;
+    return {
+      start: R.start * hard,
+      perSec: R.perSec * hard,
+      max: R.max * (1 + s * R.perStage * 0.55),
+      warnAfter: Math.max(0.85, R.warnAfter / (1 + s * R.perStage * 0.4)),
+    };
+  };
   DT.REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   DT.rand = (a, b) => a + Math.random() * (b - a);
