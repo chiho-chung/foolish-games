@@ -345,6 +345,159 @@
           g.beginPath(); g.moveTo(0, S); g.lineTo(S, 0); g.stroke();
         }));
       } },
+    { id: 'clear', name: 'Clear Tape', need: 'pretaped', roll: 'rgba(214,232,255,0.7)', edge: 'rgba(70,110,150,0.55)',
+      fill(ctx, s) {
+        fillWith(ctx, band(ctx, s, 'clear', ['rgba(150,185,220,0.34)', 'rgba(255,255,255,0.5)', 'rgba(190,220,245,0.14)', 'rgba(255,255,255,0.32)', 'rgba(130,165,200,0.36)']));
+      } },
+    { id: 'fire', name: 'Fire', need: 'rage', roll: '#ff6a00', edge: '#6a1400',
+      fill(ctx, s) {
+        fillWith(ctx, band(ctx, s, 'fire', ['#9a1c00', '#ffe07a', '#ff5a00', '#ff8a1a', '#7a1200']));
+        fillWith(ctx, pat(ctx, 'fire', 36, (g, S) => {
+          const tongue = (x, y, h) => {
+            const gr = g.createLinearGradient(0, y, 0, y - h);
+            gr.addColorStop(0, 'rgba(180,20,0,0.95)');
+            gr.addColorStop(0.5, 'rgba(255,150,0,0.9)');
+            gr.addColorStop(1, 'rgba(255,245,170,0.2)');
+            g.fillStyle = gr;
+            g.beginPath();
+            g.moveTo(x - 8, y);
+            g.quadraticCurveTo(x - 7, y - h * 0.55, x, y - h);
+            g.quadraticCurveTo(x + 7, y - h * 0.55, x + 8, y);
+            g.fill();
+          };
+          tongue(10, S + 4, 30);
+          tongue(28, S * 0.7, 22);
+        }));
+      } },
+    { id: 'foil', name: 'Aluminium Foil', need: 'afk', roll: '#d7dee6', edge: '#4a5158',
+      fill(ctx, s) {
+        fillWith(ctx, band(ctx, s, 'foil', ['#8b939c', '#ffffff', '#c5ced6', '#9aa3ad', '#6e767e']));
+        fillWith(ctx, pat(ctx, 'foil', 48, (g, S) => {
+          for (let i = 0; i < 9; i++) {
+            g.fillStyle = i % 2 ? 'rgba(255,255,255,0.5)' : 'rgba(40,50,60,0.3)';
+            g.beginPath();
+            const x = rand(0, S), y = rand(0, S);
+            g.moveTo(x, y);
+            for (let k = 0; k < 5; k++) g.lineTo(x + rand(-16, 16), y + rand(-12, 12));
+            g.closePath();
+            g.fill();
+          }
+        }));
+      } },
+    { id: 'ribbon', name: 'Ribbon', need: 'decor', roll: '#e23b5a', edge: '#6e1028',
+      fill(ctx, s) {
+        fillWith(ctx, band(ctx, s, 'ribbon', ['#8e1634', '#ff9aaf', '#e23b5a', '#ff6d88', '#7a102c']));
+        ctx.save();
+        ctx.clip();
+        ctx.fillStyle = '#ffd36b';
+        ctx.fillRect(-8, -s.hw, 4000, 5);
+        ctx.fillRect(-8, s.hw - 5, 4000, 5);
+        ctx.restore();
+      } },
+    { id: 'cyber', name: 'Cyber', need: 'night', roll: '#101828', edge: '#39f3ff',
+      fill(ctx, s) {
+        fillWith(ctx, band(ctx, s, 'cyber', ['#050810', '#1a3c58', '#0c1828', '#12263c', '#04060c']));
+        fillWith(ctx, pat(ctx, 'cyber', 24, (g, S) => {
+          g.strokeStyle = 'rgba(57,243,255,0.6)';
+          g.lineWidth = 1;
+          g.strokeRect(0.5, 0.5, S - 1, S - 1);
+          g.strokeStyle = '#ff2d95';
+          g.beginPath();
+          g.moveTo(0, S * 0.35); g.lineTo(S * 0.4, S * 0.35); g.lineTo(S * 0.55, S * 0.7); g.lineTo(S, S * 0.7);
+          g.stroke();
+          g.fillStyle = '#39f3ff';
+          g.fillRect(S * 0.4 - 1.5, S * 0.35 - 1.5, 3, 3);
+        }));
+      } },
+    { id: 'space', name: 'Space', need: 'stage_space', roll: '#1a1038', edge: '#c9b6ff',
+      fill(ctx, s) {
+        fillWith(ctx, band(ctx, s, 'space', ['#07041a', '#3a2a78', '#14102e', '#251a52', '#05030f']));
+        fillWith(ctx, pat(ctx, 'space', 48, (g, S) => {
+          for (let i = 0; i < 18; i++) {
+            g.fillStyle = `rgba(255,255,255,${(0.35 + (i % 5) * 0.12).toFixed(2)})`;
+            g.fillRect((i * 11) % S, (i * 17) % S, 1.4 + (i % 3) * 0.5, 1.4 + (i % 3) * 0.5);
+          }
+          g.fillStyle = '#7b3ff2';
+          g.beginPath(); g.arc(14, 16, 4, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#39f3ff';
+          g.beginPath(); g.arc(34, 32, 2.4, 0, Math.PI * 2); g.fill();
+        }));
+      } },
+    { id: 'olympic', name: 'Olympic Rings', need: 'stage_olympics', roll: '#fff6c9', edge: '#111',
+      fill(ctx, s, len) {
+        fillWith(ctx, band(ctx, s, 'olympic', ['#d8d0b0', '#ffffff', '#fff6c9', '#ebe3bf', '#c7bf9a']));
+        // Stamp the full five-ring logo along the strip. A tiling pattern only shows a slice of it.
+        const r = Math.min(7.2, s.hw * 0.42), gap = r * 1.7, row = r * 1.05;
+        const rings = [[-gap, -row * 0.35, '#0085c7'], [0, -row * 0.35, '#000'], [gap, -row * 0.35, '#e23b2d'],
+          [-gap * 0.5, row * 0.65, '#f4c300'], [gap * 0.5, row * 0.65, '#009f3d']];
+        const logoW = gap * 2 + r * 2 + 4;
+        ctx.save();
+        ctx.clip();
+        ctx.lineWidth = Math.max(1.6, r * 0.28);
+        for (let x = logoW * 0.55; x < len - 4; x += logoW + 10) {
+          for (const [dx, dy, c] of rings) {
+            ctx.strokeStyle = c;
+            ctx.beginPath();
+            ctx.arc(x + dx, dy, r, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      } },
+    { id: 'deepsea', name: 'Deep Sea', need: 'stage_sea', roll: '#1a6fb5', edge: '#06243f',
+      fill(ctx, s) {
+        fillWith(ctx, band(ctx, s, 'deepsea', ['#06243f', '#3ec7ff', '#1468a8', '#0d4d82', '#04182c']));
+        fillWith(ctx, pat(ctx, 'deepsea', 40, (g, S) => {
+          g.strokeStyle = 'rgba(120,230,255,0.45)';
+          g.lineWidth = 2;
+          g.beginPath();
+          g.moveTo(0, 12); g.quadraticCurveTo(10, 4, 20, 14); g.quadraticCurveTo(30, 24, 40, 12);
+          g.moveTo(0, 28); g.quadraticCurveTo(12, 20, 22, 30); g.quadraticCurveTo(32, 38, 40, 26);
+          g.stroke();
+          g.fillStyle = 'rgba(255,120,200,0.75)';
+          g.beginPath(); g.arc(10, 18, 2.2, 0, Math.PI * 2); g.fill();
+          g.beginPath(); g.arc(28, 8, 1.6, 0, Math.PI * 2); g.fill();
+        }));
+      } },
+    { id: 'papyrus', name: 'Papyrus', need: 'stage_ruins', roll: '#e4c48a', edge: '#6b4a22',
+      fill(ctx, s) {
+        fillWith(ctx, band(ctx, s, 'papyrus', ['#a67d45', '#f4e0b4', '#e4c48a', '#d2b06e', '#8f6434']));
+        fillWith(ctx, pat(ctx, 'papyrus', 36, (g, S) => {
+          g.strokeStyle = 'rgba(90,55,20,0.35)';
+          g.lineWidth = 1;
+          for (let y = 4; y < S; y += 6) {
+            g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(S * 0.3, y - 2, S * 0.7, y + 2, S, y); g.stroke();
+          }
+          g.fillStyle = 'rgba(70,40,15,0.55)';
+          // eye of Horus
+          g.beginPath(); g.ellipse(11, 12, 6, 3.2, 0, 0, Math.PI * 2); g.fill();
+          g.fillStyle = 'rgba(244,224,180,0.9)';
+          g.beginPath(); g.arc(11, 12, 1.6, 0, Math.PI * 2); g.fill();
+          // scarab
+          g.fillStyle = 'rgba(70,40,15,0.55)';
+          g.beginPath(); g.ellipse(26, 26, 5, 3.4, 0, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = 'rgba(70,40,15,0.55)';
+          g.lineWidth = 1.2;
+          g.beginPath(); g.moveTo(21, 24); g.lineTo(18, 21); g.moveTo(31, 24); g.lineTo(34, 21);
+          g.moveTo(21, 28); g.lineTo(18, 31); g.moveTo(31, 28); g.lineTo(34, 31); g.stroke();
+        }));
+      } },
+    { id: 'leopard', name: 'Leopard', need: 'stage_safari', roll: '#e0a45a', edge: '#5a3010',
+      fill(ctx, s) {
+        fillWith(ctx, band(ctx, s, 'leopard', ['#b07030', '#f0c57a', '#e0a45a', '#d09248', '#8a5a28']));
+        fillWith(ctx, pat(ctx, 'leopard', 44, (g, S) => {
+          g.fillStyle = '#e8b46a';
+          g.fillRect(0, 0, S, S);
+          const spots = [[8, 10, 5, 3.5], [24, 8, 4, 3], [36, 18, 5.5, 3.8], [12, 28, 4.5, 3.2], [30, 32, 5, 3.4], [6, 38, 3.5, 2.6]];
+          for (const [x, y, rx, ry] of spots) {
+            g.fillStyle = '#3a2210';
+            g.beginPath(); g.ellipse(x, y, rx, ry, 0.3, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#6a3a14';
+            g.beginPath(); g.ellipse(x - 0.6, y - 0.4, rx * 0.55, ry * 0.55, 0.3, 0, Math.PI * 2); g.fill();
+          }
+        }));
+        fillWith(ctx, band(ctx, s, 'shade', SHADE));
+      } },
   ];
   DT.i18n.track(DT.TAPES, ['name'], 'tape');
 
