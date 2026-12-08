@@ -17,7 +17,7 @@
   }
   if (byPosition.length) DT.store.set('dt_stars', JSON.stringify(stars));
 
-  const isOpen = (item) => !item.need || T.has(item.need);
+  const isOpen = (item) => DT.TEST || !item.need || T.has(item.need);
 
   // A choice that is locked again (e.g. saved trophies were wiped) falls back to the free default.
   function current(kind) {
@@ -44,16 +44,17 @@
 
   // Passing saves stars; jobs passed before stars were saved only have their trophy (and most jobs have no trophy).
   const passed = (i) => (stars[LV[i].key] || 0) > 0 || T.has(LV[i].key);
-  // The first job is always open; passing a job opens the next one, also across stages.
-  const jobOpen = (i) => i === 0 || passed(i - 1) || passed(i);
+  // The first job is always open; passing a job opens the next one, also across stages. Test mode opens everything.
+  const jobOpen = (i) => DT.TEST || i === 0 || passed(i - 1) || passed(i);
   const stageJobs = (s) => DT.STAGES[s].jobs.map((_, k) => DT.STAGES[s].start + k);
-  const stageOpen = (s) => stageJobs(s).some(jobOpen);
+  const stageOpen = (s) => DT.TEST || stageJobs(s).some(jobOpen);
   const stageCleared = (s) => stageJobs(s).every(passed);
   const stageStars = (s) => stageJobs(s).reduce((n, i) => n + (stars[LV[i].key] || 0), 0);
   // Where START picks up: the first open job not passed yet, or the very beginning once everything is passed.
   const continueAt = () => Math.max(0, LV.findIndex((L, i) => jobOpen(i) && !passed(i)));
 
   function recordStars(i, n) {
+    if (DT.TEST) return; // test mode must not rewrite campaign progress
     const key = LV[i].key;
     if (n <= (stars[key] || 0)) return;
     stars[key] = n;

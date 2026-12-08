@@ -1,6 +1,15 @@
 (function () {
   const DT = (window.DT = window.DT || {});
 
+  // Test mode: open every stage/job/style without campaign progress. Progress is not saved.
+  //   index.html?test
+  //   index.html?test&stage=12          → open stage 12's job list (1-based)
+  //   index.html?test&job=12-3          → jump into stage 12 job 3
+  //   index.html?test&job=42            → jump into LEVELS[42]
+  const qs = (() => { try { return new URLSearchParams(location.search); } catch { return new URLSearchParams(); } })();
+  DT.TEST = qs.has('test');
+  DT.TEST_QS = { stage: qs.get('stage'), job: qs.get('job') };
+
   DT.FLOOR = 200;      // world y of the workbench surface
   DT.OBJ_Y = -10;      // world y of the broken thing
   DT.MAX_LEN = 380;    // longest strip you can rip
@@ -8,7 +17,7 @@
   // An open crack drains `drain` x (start + perSec x seconds open), up to max. Left open `warnAfter` seconds, it screams.
   // perStage: each later stage multiplies start/perSec (and slightly raises max / shortens warnAfter).
   // motionPerStage: each later stage bumps shake, slide, sway, bounce, float and spin a little.
-  DT.RAMP = { start: 0.75, perSec: 1.0, max: 6, warnAfter: 1.6, perStage: 0.07, motionPerStage: 0.045 };
+  DT.RAMP = { start: 0.75, perSec: 1.0, max: 6, warnAfter: 1.6, perStage: 0.03, motionPerStage: 0.045 };
   DT.rampFor = (stage = 0) => {
     const R = DT.RAMP, s = Math.max(0, stage), hard = 1 + s * R.perStage;
     return {
@@ -394,6 +403,29 @@
   DT.STAGES.forEach((S) => { S.start = DT.LEVELS.indexOf(S.jobs[0]); });
   // Jobs made in the Job Builder (custom: true) belong to no stage.
   DT.jobLabel = (L) => (L.custom ? DT.tr('DIY') : `${L.stage + 1}-${L.no}`);
+
+  // Resolve ?job= / ?stage= once LEVELS exist. Returns { kind:'job', i } or { kind:'stage', s } or null.
+  DT.testStart = () => {
+    if (!DT.TEST) return null;
+    const { job, stage } = DT.TEST_QS;
+    if (job != null && job !== '') {
+      const m = String(job).match(/^(\d+)(?:-(\d+))?$/);
+      if (!m) return null;
+      if (m[2] != null) {
+        const s = Number(m[1]) - 1, no = Number(m[2]);
+        const S = DT.STAGES[s];
+        if (!S || no < 1 || no > S.jobs.length) return null;
+        return { kind: 'job', i: S.start + no - 1 };
+      }
+      const i = Number(m[1]);
+      return i >= 0 && i < DT.LEVELS.length ? { kind: 'job', i } : null;
+    }
+    if (stage != null && stage !== '') {
+      const s = Number(stage) - 1;
+      return s >= 0 && s < DT.STAGES.length ? { kind: 'stage', s } : null;
+    }
+    return null;
+  };
 
   // The stage map's last tile, after every real stage: a teaser for the next one.
   DT.COMING_SOON = { emoji: '🚧', name: 'Coming Soon', note: 'More tape on the way!', toast: '🚧 COMING SOON! THE TAPE IS STILL DRYING.' };

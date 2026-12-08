@@ -74,7 +74,7 @@
   function unlock(id) {
     if (save.got[id] || !byId[id] || (DT.G.custom && !byId[id].diy)) return;
     save.got[id] = Date.now();
-    persist();
+    if (!DT.TEST) persist(); // test mode: in-memory only, so the campaign stays clean
     queue.push(byId[id]);
     if (!showing) next();
   }
@@ -88,7 +88,7 @@
 
   function addTape(px) {
     save.life.tape = (save.life.tape || 0) + px;
-    persist();
+    if (!DT.TEST) persist();
     if (save.life.tape * M_PER_PX >= HOARD_M) unlock('hoarder');
   }
 
