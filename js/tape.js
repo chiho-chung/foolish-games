@@ -345,6 +345,70 @@
           g.beginPath(); g.moveTo(0, S); g.lineTo(S, 0); g.stroke();
         }));
       } },
+    { id: 'clear', name: 'Clear Tape', need: 'pretaped', roll: 'rgba(214,232,255,0.7)', edge: 'rgba(70,110,150,0.55)',
+      fill(ctx, s) {
+        fillWith(ctx, band(ctx, s, 'clear', ['rgba(150,185,220,0.34)', 'rgba(255,255,255,0.5)', 'rgba(190,220,245,0.14)', 'rgba(255,255,255,0.32)', 'rgba(130,165,200,0.36)']));
+      } },
+    { id: 'fire', name: 'Fire', need: 'rage', roll: '#ff6a00', edge: '#6a1400',
+      fill(ctx, s) {
+        fillWith(ctx, band(ctx, s, 'fire', ['#9a1c00', '#ffe07a', '#ff5a00', '#ff8a1a', '#7a1200']));
+        fillWith(ctx, pat(ctx, 'fire', 36, (g, S) => {
+          const tongue = (x, y, h) => {
+            const gr = g.createLinearGradient(0, y, 0, y - h);
+            gr.addColorStop(0, 'rgba(180,20,0,0.95)');
+            gr.addColorStop(0.5, 'rgba(255,150,0,0.9)');
+            gr.addColorStop(1, 'rgba(255,245,170,0.2)');
+            g.fillStyle = gr;
+            g.beginPath();
+            g.moveTo(x - 8, y);
+            g.quadraticCurveTo(x - 7, y - h * 0.55, x, y - h);
+            g.quadraticCurveTo(x + 7, y - h * 0.55, x + 8, y);
+            g.fill();
+          };
+          tongue(10, S + 4, 30);
+          tongue(28, S * 0.7, 22);
+        }));
+      } },
+    { id: 'foil', name: 'Aluminium Foil', need: 'afk', roll: '#d7dee6', edge: '#4a5158',
+      fill(ctx, s) {
+        fillWith(ctx, band(ctx, s, 'foil', ['#8b939c', '#ffffff', '#c5ced6', '#9aa3ad', '#6e767e']));
+        fillWith(ctx, pat(ctx, 'foil', 48, (g, S) => {
+          for (let i = 0; i < 9; i++) {
+            g.fillStyle = i % 2 ? 'rgba(255,255,255,0.5)' : 'rgba(40,50,60,0.3)';
+            g.beginPath();
+            const x = rand(0, S), y = rand(0, S);
+            g.moveTo(x, y);
+            for (let k = 0; k < 5; k++) g.lineTo(x + rand(-16, 16), y + rand(-12, 12));
+            g.closePath();
+            g.fill();
+          }
+        }));
+      } },
+    { id: 'ribbon', name: 'Ribbon', need: 'decor', roll: '#e23b5a', edge: '#6e1028',
+      fill(ctx, s) {
+        fillWith(ctx, band(ctx, s, 'ribbon', ['#8e1634', '#ff9aaf', '#e23b5a', '#ff6d88', '#7a102c']));
+        ctx.save();
+        ctx.clip();
+        ctx.fillStyle = '#ffd36b';
+        ctx.fillRect(-8, -s.hw, 4000, 5);
+        ctx.fillRect(-8, s.hw - 5, 4000, 5);
+        ctx.restore();
+      } },
+    { id: 'cyber', name: 'Cyber', need: 'night', roll: '#101828', edge: '#39f3ff',
+      fill(ctx, s) {
+        fillWith(ctx, band(ctx, s, 'cyber', ['#050810', '#1a3c58', '#0c1828', '#12263c', '#04060c']));
+        fillWith(ctx, pat(ctx, 'cyber', 24, (g, S) => {
+          g.strokeStyle = 'rgba(57,243,255,0.6)';
+          g.lineWidth = 1;
+          g.strokeRect(0.5, 0.5, S - 1, S - 1);
+          g.strokeStyle = '#ff2d95';
+          g.beginPath();
+          g.moveTo(0, S * 0.35); g.lineTo(S * 0.4, S * 0.35); g.lineTo(S * 0.55, S * 0.7); g.lineTo(S, S * 0.7);
+          g.stroke();
+          g.fillStyle = '#39f3ff';
+          g.fillRect(S * 0.4 - 1.5, S * 0.35 - 1.5, 3, 3);
+        }));
+      } },
   ];
   DT.i18n.track(DT.TAPES, ['name'], 'tape');
 
