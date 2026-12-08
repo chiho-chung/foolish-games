@@ -17,7 +17,7 @@
   // An open crack drains `drain` x (start + perSec x seconds open), up to max. Left open `warnAfter` seconds, it screams.
   // perStage: each later stage multiplies start/perSec (and slightly raises max / shortens warnAfter).
   // motionPerStage: each later stage bumps shake, slide, sway, bounce, float and spin a little.
-  DT.RAMP = { start: 0.75, perSec: 1.0, max: 6, warnAfter: 1.6, perStage: 0.03, motionPerStage: 0.045 };
+  DT.RAMP = { start: 0.75, perSec: 1.0, max: 6, warnAfter: 1.6, perStage: 0.03, motionPerStage: 0.03 };
   DT.rampFor = (stage = 0) => {
     const R = DT.RAMP, s = Math.max(0, stage), hard = 1 + s * R.perStage;
     return {
