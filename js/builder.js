@@ -658,7 +658,8 @@
   onTap('bldUpload', () => $('bldFile').click());
   onTap('bldDice', () => { Object.assign(cfg, words()); changed(); });
   onTap('btnBuildPlay', play);
-  onTap('btnBuildSave', save);
+  // save comes back soon — the button is commented out in index.html
+  // onTap('btnBuildSave', save);
   onTap('btnBuildRandom', () => use(surprise()));
   onTap('btnBuildBack', close);
 
