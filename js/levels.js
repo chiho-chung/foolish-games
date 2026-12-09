@@ -1,12 +1,105 @@
 (function () {
   const DT = (window.DT = window.DT || {});
 
+  // Test mode (?test): opens every stage/job/style; progress is not saved.
+  // Locked behind a password. Only the SHA-256 of that password lives here — never the password itself.
+  //   index.html?test
+  //   index.html?test&stage=12          → open stage 12's job list (1-based)
+  //   index.html?test&job=12-3          → jump into stage 12 job 3
+  //   index.html?test&job=42            → jump into LEVELS[42]
+  const qs = (() => { try { return new URLSearchParams(location.search); } catch { return new URLSearchParams(); } })();
+  // SHA-256 hex of the test password (password is not stored in this repo).
+  const TEST_HASH = 'cdb992d2dc552458510c2a5f1e9bb8f78c683ce18716727716023d17759801ab';
+  const TEST_SESSION = 'dt_test_ok';
+  const sessionFlag = (on) => {
+    try {
+      if (on) sessionStorage.setItem(TEST_SESSION, '1');
+      else sessionStorage.removeItem(TEST_SESSION);
+    } catch { /* private mode / blocked */ }
+  };
+  const sessionOk = () => { try { return sessionStorage.getItem(TEST_SESSION) === '1'; } catch { return false; } };
+  DT.TEST_ASK = qs.has('test');
+  DT.TEST = false; // set true only after the password hash matches (or this tab already unlocked)
+  DT.TEST_QS = { stage: qs.get('stage'), job: qs.get('job') };
+
+  // Pure SHA-256 so file:// works too (crypto.subtle needs a secure context: https or localhost).
+  function sha256Pure(text) {
+    const rotr = (n, x) => (x >>> n) | (x << (32 - n));
+    const K = [
+      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+    ];
+    const bytes = unescape(encodeURIComponent(text));
+    const words = [];
+    for (let i = 0; i < bytes.length; i++) words[i >> 2] = (words[i >> 2] || 0) | (bytes.charCodeAt(i) << (24 - (i % 4) * 8));
+    const bitLen = bytes.length * 8;
+    words[bitLen >> 5] |= 0x80 << (24 - (bitLen % 32));
+    words[(((bitLen + 64) >> 9) << 4) + 15] = bitLen;
+    let H0 = 0x6a09e667, H1 = 0xbb67ae85, H2 = 0x3c6ef372, H3 = 0xa54ff53a;
+    let H4 = 0x510e527f, H5 = 0x9b05688c, H6 = 0x1f83d9ab, H7 = 0x5be0cd19;
+    const W = new Array(64);
+    for (let i = 0; i < words.length; i += 16) {
+      let a = H0, b = H1, c = H2, d = H3, e = H4, f = H5, g = H6, h = H7;
+      for (let j = 0; j < 64; j++) {
+        W[j] = j < 16 ? (words[i + j] | 0)
+          : (W[j - 16] + (rotr(7, W[j - 15]) ^ rotr(18, W[j - 15]) ^ (W[j - 15] >>> 3))
+            + W[j - 7] + (rotr(17, W[j - 2]) ^ rotr(19, W[j - 2]) ^ (W[j - 2] >>> 10))) | 0;
+        const t1 = (h + (rotr(6, e) ^ rotr(11, e) ^ rotr(25, e)) + ((e & f) ^ (~e & g)) + K[j] + W[j]) | 0;
+        const t2 = ((rotr(2, a) ^ rotr(13, a) ^ rotr(22, a)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H0 = (H0 + a) | 0; H1 = (H1 + b) | 0; H2 = (H2 + c) | 0; H3 = (H3 + d) | 0;
+      H4 = (H4 + e) | 0; H5 = (H5 + f) | 0; H6 = (H6 + g) | 0; H7 = (H7 + h) | 0;
+    }
+    return [H0, H1, H2, H3, H4, H5, H6, H7].map((n) => (n >>> 0).toString(16).padStart(8, '0')).join('');
+  }
+  async function sha256Hex(text) {
+    if (window.crypto && crypto.subtle) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    return sha256Pure(text);
+  }
+  function sameHex(a, b) {
+    if (!a || !b || a.length !== b.length) return false;
+    let x = 0;
+    for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return x === 0;
+  }
+  // Hash the typed password and compare to TEST_HASH. Remembers success for this tab only.
+  DT.unlockTest = async (password) => {
+    if (!DT.TEST_ASK) return false;
+    if (password == null && sessionOk()) { DT.TEST = true; return true; }
+    if (password == null) return false;
+    const ok = sameHex(await sha256Hex(String(password)), TEST_HASH);
+    DT.TEST = ok;
+    sessionFlag(ok);
+    return ok;
+  };
+
   DT.FLOOR = 200;      // world y of the workbench surface
   DT.OBJ_Y = -10;      // world y of the broken thing
   DT.MAX_LEN = 380;    // longest strip you can rip
   DT.TAPE_ALPHA = 0.55; // tape is see-through so the cracks underneath stay visible
   // An open crack drains `drain` x (start + perSec x seconds open), up to max. Left open `warnAfter` seconds, it screams.
-  DT.RAMP = { start: 0.75, perSec: 1.0, max: 6, warnAfter: 1.6 };
+  // perStage: each later stage multiplies start/perSec (and slightly raises max / shortens warnAfter).
+  // motionPerStage: each later stage bumps shake, slide, sway, bounce, float and spin a little.
+  DT.RAMP = { start: 0.75, perSec: 1.0, max: 6, warnAfter: 1.6, perStage: 0.03, motionPerStage: 0.03 };
+  DT.rampFor = (stage = 0) => {
+    const R = DT.RAMP, s = Math.max(0, stage), hard = 1 + s * R.perStage;
+    return {
+      start: R.start * hard,
+      perSec: R.perSec * hard,
+      max: R.max * (1 + s * R.perStage * 0.55),
+      warnAfter: Math.max(0.85, R.warnAfter / (1 + s * R.perStage * 0.4)),
+    };
+  };
   DT.REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   DT.rand = (a, b) => a + Math.random() * (b - a);
@@ -383,6 +476,29 @@
   DT.STAGES.forEach((S) => { S.start = DT.LEVELS.indexOf(S.jobs[0]); });
   // Jobs made in the Job Builder (custom: true) belong to no stage.
   DT.jobLabel = (L) => (L.custom ? DT.tr('DIY') : `${L.stage + 1}-${L.no}`);
+
+  // Resolve ?job= / ?stage= once LEVELS exist. Returns { kind:'job', i } or { kind:'stage', s } or null.
+  DT.testStart = () => {
+    if (!DT.TEST) return null;
+    const { job, stage } = DT.TEST_QS;
+    if (job != null && job !== '') {
+      const m = String(job).match(/^(\d+)(?:-(\d+))?$/);
+      if (!m) return null;
+      if (m[2] != null) {
+        const s = Number(m[1]) - 1, no = Number(m[2]);
+        const S = DT.STAGES[s];
+        if (!S || no < 1 || no > S.jobs.length) return null;
+        return { kind: 'job', i: S.start + no - 1 };
+      }
+      const i = Number(m[1]);
+      return i >= 0 && i < DT.LEVELS.length ? { kind: 'job', i } : null;
+    }
+    if (stage != null && stage !== '') {
+      const s = Number(stage) - 1;
+      return s >= 0 && s < DT.STAGES.length ? { kind: 'stage', s } : null;
+    }
+    return null;
+  };
 
   // The stage map's last tile, after every real stage: a teaser for the next one.
   DT.COMING_SOON = { emoji: '🚧', name: 'Coming Soon', note: 'More tape on the way!', toast: '🚧 COMING SOON! THE TAPE IS STILL DRYING.' };

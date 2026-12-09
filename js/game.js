@@ -54,18 +54,33 @@
   }
 
   // ---------- level flow ----------
+  // Bump shake / slide / sway / hop / float / spin for later stages (and endless loops).
+  function scaleMotion(L, m) {
+    if (m === 1) return;
+    if (L.shake) L.shake *= m;
+    if (L.spin) L.spin *= m;
+    if (L.move) L.move = { amp: L.move.amp * m, speed: L.move.speed * m };
+    if (L.sway) L.sway = { amp: L.sway.amp * m, speed: L.sway.speed * m };
+    if (L.bounce) L.bounce = { h: L.bounce.h * m, speed: L.bounce.speed * m };
+    if (L.float) L.float = { h: L.float.h * m, speed: L.float.speed * m };
+  }
+
   function levelDef() {
-    const L = { ...(G.custom || DT.LEVELS[G.levelIndex]) }, m = 1 + G.loop * 0.35;
+    const src = G.custom || DT.LEVELS[G.levelIndex];
+    const L = { ...src }, stage = src.stage || 0;
+    const loop = 1 + G.loop * 0.35;
+    const stageMotion = 1 + stage * (DT.RAMP.motionPerStage || 0);
     if (L.cracks) {
       L.cracks += G.loop * 2;
-      L.every /= m;
-      L.drain *= m;
+      L.every /= loop * (1 + stage * (DT.RAMP.perStage || 0) * 0.35);
+      L.drain *= loop;
       L.maxOpen += G.loop;
     }
     if (L.binds) {
       L.binds += G.loop * 2;
-      L.splitSpeed *= m;
+      L.splitSpeed = (L.splitSpeed || 0) * loop * stageMotion;
     }
+    scaleMotion(L, loop * stageMotion);
     return L;
   }
 
@@ -351,7 +366,7 @@
   }
 
   function updateCracks(dt) {
-    const L = G.L, R = DT.RAMP;
+    const L = G.L, R = DT.rampFor(L.stage);
     let open = 0, drain = 0, oldest = 0;
     for (const c of G.cracks) {
       if (c.grow < 1) c.grow = Math.min(1, c.grow + dt * 4);
