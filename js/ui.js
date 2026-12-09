@@ -763,7 +763,8 @@
   hud(false);
   updateSoundIcon();
   setFry(DT.store.get('dt_fry') === '1');
-  if (DT.TEST) {
+
+  function enterTest() {
     $('testBadge').classList.remove('hidden');
     document.title = `🧪 ${document.title}`;
     const go = DT.testStart();
@@ -771,6 +772,25 @@
     else if (go?.kind === 'stage') setTimeout(() => showLevels(go.s), 80);
     else setTimeout(() => toast('🧪 TEST MODE — all stages open'), 200);
   }
+  function leaveTest() {
+    // Drop ?test (and the stage/job jump) so a failed unlock lands on the normal game.
+    const url = new URL(location.href);
+    url.searchParams.delete('test');
+    url.searchParams.delete('stage');
+    url.searchParams.delete('job');
+    location.replace(url.href);
+  }
+  async function gateTest() {
+    if (!DT.TEST_ASK) return;
+    if (await DT.unlockTest(null)) return enterTest();
+    for (let tries = 0; tries < 3; tries++) {
+      const pw = window.prompt(tries ? 'Wrong password. Try again:' : '🧪 Test mode password:');
+      if (pw == null) return leaveTest();
+      if (await DT.unlockTest(pw)) return enterTest();
+    }
+    leaveTest();
+  }
+  gateTest();
 
   let last = performance.now();
   function frame(now) {
