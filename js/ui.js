@@ -148,7 +148,7 @@
     return best;
   }
 
-  // PLAY AGAIN: a won run replays from where it started, a lost one from the job that ended it.
+  // PLAY AGAIN: a won run replays from where it started; running out of rolls restarts the stage.
   let againAt = 0;
   function showEnd(victory) {
     show('screenEnd');
@@ -172,8 +172,8 @@
     ];
     $('endStats').innerHTML = rows.map(([k, v]) => `<li><b>${k}:</b> ${v}</li>`).join('');
     $('btnLoop').classList.toggle('hidden', !victory);
-    againAt = victory ? G.startIndex : G.levelIndex;
-    $('btnAgain').textContent = victory ? tr('PLAY AGAIN') : tr('TRY {job} AGAIN', { job: jobNo(G.L) });
+    againAt = victory ? G.startIndex : DT.STAGES[G.L.stage].start;
+    $('btnAgain').textContent = victory ? tr('PLAY AGAIN') : tr('TRY {job} AGAIN', { job: jobNo(DT.LEVELS[againAt]) });
     $('btnShare').textContent = Reel.last() ? tr('📸 SHARE') : tr('COPY BRAG 📋');
   }
 
@@ -461,12 +461,26 @@
   }
 
   // ---------- buttons ----------
-  const updateSoundIcon = () => { $('btnSound').textContent = Sfx.isMuted() ? '🔇' : '🔊'; };
-  function toggleSound() {
+  const updateSoundIcon = () => {
+    const quiet = Sfx.isMuted() || (Sfx.sfxVol() < 0.01 && Sfx.musicVol() < 0.01);
+    $('btnSound').textContent = quiet ? '🔇' : '🔊';
+    $('btnMute').classList.toggle('on', Sfx.isMuted());
+    $('btnMute').textContent = Sfx.isMuted() ? tr('UNMUTE (M)') : tr('MUTE ALL (M)');
+  };
+  const syncVolSliders = () => {
+    $('volSfx').value = Math.round(Sfx.sfxVol() * 100);
+    $('volMusic').value = Math.round(Sfx.musicVol() * 100);
+  };
+  function setVolPanel(open) {
+    $('volPanel').classList.toggle('hidden', !open);
+    $('btnSound').setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) syncVolSliders();
+  }
+  function toggleMute() {
     Sfx.init();
     Sfx.setMuted(!Sfx.isMuted());
     updateSoundIcon();
-    Sfx.boing();
+    if (!Sfx.isMuted()) Sfx.boing();
     if (Sfx.isMuted()) Trophies.unlock('coward');
   }
 
@@ -705,7 +719,23 @@
   onClick('btnPause', pauseGame);
   onClick('btnResume', resumeGame);
   ['btnMenuPause', 'btnMenuFixed', 'btnMenuStage', 'btnMenuBroken', 'btnMenuEnd'].forEach((id) => onClick(id, goToTitle));
-  onClick('btnSound', toggleSound, false);
+  onClick('btnSound', () => {
+    Sfx.init();
+    setVolPanel($('volPanel').classList.contains('hidden'));
+  }, false);
+  onClick('btnMute', toggleMute, false);
+  const onVol = (el, set) => {
+    const go = () => { Sfx.init(); set(Number(el.value) / 100); updateSoundIcon(); };
+    el.addEventListener('input', go);
+    el.addEventListener('change', go);
+  };
+  onVol($('volSfx'), Sfx.setSfxVol);
+  onVol($('volMusic'), Sfx.setMusicVol);
+  document.addEventListener('pointerdown', (e) => {
+    if ($('volPanel').classList.contains('hidden')) return;
+    if (e.target.closest('.vol-wrap')) return;
+    setVolPanel(false);
+  });
   onClick('btnFry', () => {
     const on = !$('game').classList.contains('deepfried');
     setFry(on);
@@ -732,8 +762,9 @@
 
   window.addEventListener('keydown', (e) => {
     if (e.repeat || e.target.closest?.('input, textarea, select')) return; // typing a job name in the builder
-    if (e.key === 'm' || e.key === 'M') toggleSound();
+    if (e.key === 'm' || e.key === 'M') toggleMute();
     const menu = ['screenTrophies', 'screenLevels', 'screenStyle', 'screenShare', 'screenBuilder', 'screenLang'].find((id) => !$(id).classList.contains('hidden'));
+    if (e.key === 'Escape' && !$('volPanel').classList.contains('hidden')) { setVolPanel(false); return; }
     if (e.key === 'Escape' && menu === 'screenShare') closeShare();
     else if (e.key === 'Escape' && menu === 'screenLevels') levelsBack();
     else if (e.key === 'Escape' && menu === 'screenBuilder') DT.Builder.close();
@@ -756,13 +787,16 @@
     updateTitle();
     updateTrophyButtons();
     fitTitle();
+    updateSoundIcon();
     $('btnLang').title = `${tr('Language')} · ${DT.i18n.name}`;
   });
   DT.i18n.apply();
   show('screenTitle');
   hud(false);
+  syncVolSliders();
   updateSoundIcon();
   setFry(DT.store.get('dt_fry') === '1');
+  Sfx.music(null); // title bed (main-stream, or christmas in December) — starts on the first click
 
   function enterTest() {
     $('testBadge').classList.remove('hidden');

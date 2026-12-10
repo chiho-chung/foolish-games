@@ -100,6 +100,7 @@
       state: 'intro',
     });
     Sfx.ripStop();
+    Sfx.music(G.custom ? null : DT.STAGES[L.stage]?.id);
     UI().combo(0);
     UI().showIntro(L, story);
     Sfx.whoosh();
@@ -657,6 +658,7 @@
   function toTitle() {
     pointerCancel();
     Object.assign(G, { state: 'title', custom: null, particles: [], popups: [], frags: [], combo: 0, shake: 0, hot: false });
+    Sfx.music(null);
   }
 
   DT.Game = {
