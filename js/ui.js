@@ -763,6 +763,7 @@
   hud(false);
   updateSoundIcon();
   setFry(DT.store.get('dt_fry') === '1');
+  Sfx.music(null); // title bed (main-stream, or christmas in December) — starts on the first click
 
   function enterTest() {
     $('testBadge').classList.remove('hidden');
