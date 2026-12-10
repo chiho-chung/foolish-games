@@ -30,3 +30,13 @@ temp/
 .cursor/
 agent-tools/
 agent-transcripts/
+
+# Game media — stage BGM and other audio under assets/ must stay tracked.
+# Keep these negations last so they win over any broad *.mp3 / media rules above.
+!assets/
+!assets/**
+!assets/**/*.mp3
+!assets/**/*.ogg
+!assets/**/*.wav
+!assets/**/*.m4a
+!assets/**/*.webm
