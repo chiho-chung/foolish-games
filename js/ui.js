@@ -148,7 +148,7 @@
     return best;
   }
 
-  // PLAY AGAIN: a won run replays from where it started, a lost one from the job that ended it.
+  // PLAY AGAIN: a won run replays from where it started; running out of rolls restarts the stage.
   let againAt = 0;
   function showEnd(victory) {
     show('screenEnd');
@@ -172,8 +172,8 @@
     ];
     $('endStats').innerHTML = rows.map(([k, v]) => `<li><b>${k}:</b> ${v}</li>`).join('');
     $('btnLoop').classList.toggle('hidden', !victory);
-    againAt = victory ? G.startIndex : G.levelIndex;
-    $('btnAgain').textContent = victory ? tr('PLAY AGAIN') : tr('TRY {job} AGAIN', { job: jobNo(G.L) });
+    againAt = victory ? G.startIndex : DT.STAGES[G.L.stage].start;
+    $('btnAgain').textContent = victory ? tr('PLAY AGAIN') : tr('TRY {job} AGAIN', { job: jobNo(DT.LEVELS[againAt]) });
     $('btnShare').textContent = Reel.last() ? tr('📸 SHARE') : tr('COPY BRAG 📋');
   }
 
