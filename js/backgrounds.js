@@ -223,7 +223,7 @@
   // paint(g, w, h, fy, k): the still part (wall + floor), drawn once per screen size; k shrinks patterns for previews.
   // animate(g, w, h, fy, t, k): optional, drawn on top every frame.
   // decor: emoji hung beside the job on wide screens (3 left, 3 right). rolls: tape rolls lying on the bench.
-  // need: trophy id that unlocks it (a job's key = pass that job, stage_<id> = clear that stage). No need = free.
+  // need: trophy id that unlocks it (a job's key = pass that job, stage_<id> = ★★★★★ every job in that stage). No need = free.
   DT.BACKGROUNDS = [
     // The default. Only its picker preview is drawn from this: in a job the game shows that job's stage background.
     { id: 'auto', name: 'Stage Scenery', auto: true, decor: [],
@@ -249,7 +249,7 @@
         }
       } },
 
-    { id: 'garage', name: 'Garage', rolls: true,
+    { id: 'garage', name: 'Garage', need: 'stage_workshop', rolls: true,
       decor: [['🔨', -0.4], ['🪛', 0.5], ['✂️', -0.2], ['🔧', 0.4], ['🪚', -0.3], ['📏', 0.2]],
       paint(g, w, h, fy, k) {
         fillPattern(g, tile(30 * k, (t, s) => {
@@ -1255,6 +1255,17 @@
         }
       } },
   ];
+  // Style picker order: free beds, then stage scenery in campaign order, then special unlocks.
+  const BG_ORDER = [
+    'auto', 'kitchen', 'grandma',
+    'classroom', 'market', 'garage', 'office', 'beach', 'restaurant', 'hospital',
+    'safari', 'ruins', 'army', 'deepsea', 'stadium', 'stratosphere', 'space',
+    'matrix', 'vapor', 'fine', 'heaven',
+  ];
+  DT.BACKGROUNDS.sort((a, b) => {
+    const ia = BG_ORDER.indexOf(a.id), ib = BG_ORDER.indexOf(b.id);
+    return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+  });
   DT.i18n.track(DT.BACKGROUNDS, ['name'], 'background');
 
   // Free-fall jobs use this instead of the picked background: nothing to stand on, the Earth far below.

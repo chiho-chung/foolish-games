@@ -107,7 +107,7 @@
 
   // A stage is one story line: its own place (bg: background id, shown while "Stage Scenery" is picked) and five jobs
   // that build up to its boss. story: told before its first job. outro: on its STAGE CLEAR card (the last stage ends
-  // with the victory screen instead). trophy: [icon, name] for fixing every job in it. heal: its jobs are patients
+  // with the victory screen instead). trophy: [icon, name] for ★★★★★ on every job in it. heal: its jobs are patients
   // (HEALED! instead of FIXED!). captions: crack captions for its jobs that have none of their own.
   //
   // Jobs: key: save id for the job's trophy and stars. Never change or reuse one: players' progress is stored under

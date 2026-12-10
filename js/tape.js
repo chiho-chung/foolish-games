@@ -275,7 +275,7 @@
     g.fill();
   }
 
-  // need: trophy id that unlocks it (a job's key = pass that job). No need = free from the start.
+  // need: trophy id / job key / stage_<id>. stars: also need that many ★ on that job (best ever). No need = free.
   // fill(ctx, s, len) paints the strip body; the strip outline is the current path.
   DT.TAPES = [
     { id: 'gray', name: 'Classic Gray', roll: '#f3f5f7', edge: 'rgba(35,35,35,0.85)',
@@ -291,7 +291,7 @@
           g.beginPath(); g.moveTo(S, 0); g.lineTo(S, S / 2); g.lineTo(S / 2, S); g.lineTo(0, S); g.fill();
         }));
       } },
-    { id: 'camo', name: 'Camo', need: 'job3', roll: '#5b6b33', edge: '#2c3318',
+    { id: 'camo', name: 'Camo', need: 'tent', stars: 5, roll: '#5b6b33', edge: '#2c3318',
       fill(ctx, s) {
         fillWith(ctx, pat(ctx, 'camo', 72, (g, S) => {
           g.fillStyle = '#6b7a3c';
@@ -498,7 +498,99 @@
         }));
         fillWith(ctx, band(ctx, s, 'shade', SHADE));
       } },
+    { id: 'shell', name: 'Seashell', need: 'mask', stars: 5, roll: '#e8c99a', edge: '#8a6238',
+      fill(ctx, s) {
+        // Beach sand body + stamped scallop shells.
+        fillWith(ctx, band(ctx, s, 'shell', ['#a67d4a', '#f6e2c0', '#e8c99a', '#d4b078', '#8f6434']));
+        fillWith(ctx, pat(ctx, 'seashell', 44, (g, S) => {
+          g.fillStyle = '#ecd4a8';
+          g.fillRect(0, 0, S, S);
+          // Fine sand grain.
+          for (let i = 0; i < 28; i++) {
+            g.fillStyle = i % 2 ? 'rgba(255,245,220,0.45)' : 'rgba(140,100,55,0.2)';
+            g.fillRect((i * 9) % S, (i * 13) % S, 1.4, 1.4);
+          }
+          const scallop = (x, y, r, rot, fill, stroke) => {
+            g.save();
+            g.translate(x, y); g.rotate(rot);
+            g.fillStyle = fill;
+            g.strokeStyle = stroke;
+            g.lineWidth = Math.max(1, r * 0.1);
+            g.beginPath();
+            g.moveTo(0, r * 0.55);
+            for (let i = 0; i <= 10; i++) {
+              const t = i / 10, a = -Math.PI * 0.92 + Math.PI * 1.84 * t;
+              const flap = 0.72 + 0.28 * Math.abs(Math.sin(t * Math.PI * 5));
+              g.lineTo(Math.cos(a) * r * flap, Math.sin(a) * r * flap * 0.85);
+            }
+            g.closePath();
+            g.fill(); g.stroke();
+            // Ridge lines toward the hinge.
+            g.beginPath();
+            for (let i = 1; i < 5; i++) {
+              const a = -Math.PI * 0.7 + (Math.PI * 1.4 * i) / 5;
+              g.moveTo(0, r * 0.35);
+              g.quadraticCurveTo(Math.cos(a) * r * 0.35, Math.sin(a) * r * 0.25, Math.cos(a) * r * 0.85, Math.sin(a) * r * 0.72);
+            }
+            g.stroke();
+            g.restore();
+          };
+          scallop(13, 15, 11, -0.35, 'rgba(255,236,205,0.95)', 'rgba(150,105,55,0.7)');
+          scallop(32, 30, 9, 0.55, 'rgba(242,210,160,0.95)', 'rgba(130,85,40,0.65)');
+          scallop(38, 10, 6.5, -1.1, 'rgba(255,248,230,0.9)', 'rgba(160,115,65,0.55)');
+        }));
+        fillWith(ctx, band(ctx, s, 'shade', SHADE));
+      } },
+    { id: 'cloud', name: 'Cloud Nine', need: 'chute', stars: 5, roll: '#9fd8ff', edge: '#3a6f9a',
+      fill(ctx, s) {
+        fillWith(ctx, band(ctx, s, 'cloud', ['#5aa0d4', '#eaf7ff', '#9fd8ff', '#7ec0ee', '#4a88b8']));
+        fillWith(ctx, pat(ctx, 'cloud', 48, (g, S) => {
+          const sky = g.createLinearGradient(0, 0, 0, S);
+          sky.addColorStop(0, '#7ec8f5');
+          sky.addColorStop(1, '#c9ebff');
+          g.fillStyle = sky;
+          g.fillRect(0, 0, S, S);
+          const puff = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
+          g.fillStyle = 'rgba(255,255,255,0.92)';
+          puff(14, 18, 7); puff(22, 16, 8); puff(30, 19, 6.5); puff(20, 22, 6);
+          puff(36, 34, 5.5); puff(42, 32, 6.5); puff(48, 35, 5);
+          g.fillStyle = 'rgba(255,255,255,0.35)';
+          puff(8, 36, 4); puff(4, 10, 3.5);
+        }));
+      } },
+    { id: 'grass', name: "Elephant's Gift", need: 'elephant', stars: 5, roll: '#5fbf4a', edge: '#1f5a18',
+      fill(ctx, s) {
+        fillWith(ctx, band(ctx, s, 'grass', ['#2f7a28', '#b6ef6a', '#5fbf4a', '#4aa338', '#245c1e']));
+        fillWith(ctx, pat(ctx, 'grass', 36, (g, S) => {
+          g.fillStyle = '#6dcc52';
+          g.fillRect(0, 0, S, S);
+          g.strokeStyle = 'rgba(30,90,25,0.75)';
+          g.lineWidth = 1.6;
+          g.lineCap = 'round';
+          for (let i = 0; i < 10; i++) {
+            const x = 3 + (i * 7) % S, h = 10 + (i % 4) * 3;
+            g.beginPath();
+            g.moveTo(x, S + 2);
+            g.quadraticCurveTo(x - 3, S - h * 0.5, x + (i % 2 ? 2 : -2), S - h);
+            g.stroke();
+          }
+          g.fillStyle = 'rgba(255,230,80,0.85)';
+          g.beginPath(); g.arc(12, 10, 2.2, 0, Math.PI * 2); g.fill();
+          g.beginPath(); g.arc(28, 16, 1.6, 0, Math.PI * 2); g.fill();
+        }));
+        fillWith(ctx, band(ctx, s, 'shade', SHADE));
+      } },
   ];
+  // Style picker order: free tapes, early job unlocks, stage / ★★★★★ job tapes in campaign order, then specials.
+  const TAPE_ORDER = [
+    'gray', 'black', 'caution', 'tp', 'hearts', 'camo',
+    'grass', 'leopard', 'papyrus', 'shell', 'deepsea', 'cloud', 'olympic', 'space',
+    'clear', 'fire', 'foil', 'ribbon', 'rainbow', 'gold', 'cyber',
+  ];
+  DT.TAPES.sort((a, b) => {
+    const ia = TAPE_ORDER.indexOf(a.id), ib = TAPE_ORDER.indexOf(b.id);
+    return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+  });
   DT.i18n.track(DT.TAPES, ['name'], 'tape');
 
   DT.drawStrip = function (ctx, s, alpha = 1, pop = 1, tape = DT.Unlocks.tape()) {

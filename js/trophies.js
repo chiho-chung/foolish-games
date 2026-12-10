@@ -97,7 +97,7 @@
 
   DT.i18n.track(DT.TROPHIES, ['group', 'name', 'desc'], 'trophy');
   DT.i18n.onChange(() => {
-    for (const t of DT.TROPHIES) if (t.stage) t.desc = tr('Fix every job in {stage}.', { stage: `${t.stage.emoji} ${t.stage.name}` });
+    for (const t of DT.TROPHIES) if (t.stage) t.desc = tr('Get ★★★★★ on every job in {stage}.', { stage: `${t.stage.emoji} ${t.stage.name}` });
     byId.hoarder.desc = tr('Use {n} m of tape. In total. Over your whole life.', { n: HOARD_M });
   });
 

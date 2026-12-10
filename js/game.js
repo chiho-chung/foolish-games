@@ -183,9 +183,16 @@
       T.unlock('diy');
       if (L.photo) T.unlock('selfie');
     } else {
+      const beforeStars = U.stars(G.levelIndex);
       U.recordStars(G.levelIndex, stars);
       T.unlock(L.key);
-      if (U.stageCleared(L.stage)) T.unlock(`stage_${DT.STAGES[L.stage].id}`);
+      // Stage trophy (and its tape/background rewards): best-ever ★★★★★ on every job in the stage.
+      if (U.stagePerfect(L.stage)) T.unlock(`stage_${DT.STAGES[L.stage].id}`);
+      // Replayed a job for ★★★★★: announce ★-gated tapes/backgrounds (first clear is covered by the trophy pop).
+      if (beforeStars > 0) {
+        const gained = U.cosmeticsBetween(L.key, beforeStars, stars);
+        if (gained.length) setTimeout(() => UI().toast(tr('🎨 Unlocked: {list}', { list: gained.join(' + ') })), 1400);
+      }
       // Perfectionist: ★★★★★ on every job of a stage, played in one run from its first job.
       G.stageFlawless = (L.no === 1 || G.stageFlawless) && !extra;
       if (G.stageFlawless && L.no === DT.STAGES[L.stage].jobs.length) T.unlock('perfect_run');
