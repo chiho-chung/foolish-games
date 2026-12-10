@@ -1,10 +1,17 @@
 (function () {
   const DT = (window.DT = window.DT || {});
-  const VOLUME = 0.55;
-  const MUSIC_VOL = 0.32; // quieter than slap/crack so SFX stay on top
-  let ctx = null, master = null, musicBus = null, comp = null, tap = null, noiseBuf = null, rip = null;
+  // Separate buses: SFX (boops/rips) and music (stage BGM). Saved 0..1; muted zeros the master.
+  const clamp01 = (n) => Math.min(1, Math.max(0, n));
+  const loadVol = (key, fallback) => {
+    const v = parseFloat(DT.store.get(key));
+    return Number.isFinite(v) ? clamp01(v) : fallback;
+  };
+  let sfxVol = loadVol('dt_sfx', 0.7);
+  let musicVol = loadVol('dt_music', 0.45);
+  let ctx = null, master = null, sfxBus = null, musicBus = null, comp = null, tap = null, noiseBuf = null, rip = null;
   let muted = DT.store.get('dt_muted') === '1';
   let musicEl = null, musicSrc = null, musicWanted = null, musicKey = null, musicAsked = false;
+  let musicViaElement = false; // true when MediaElementSource failed and we drive <audio>.volume
 
   // Stage ids that have their own loop. Everyone else (and the title screen) gets main-stream.
   // Filenames with spaces stay as-is; encodeURI handles them when loading.
@@ -33,19 +40,37 @@
     return { key: 'main', url: MAIN_MUSIC };
   }
 
+  function applyVolumes() {
+    if (ctx) {
+      const t = ctx.currentTime;
+      master.gain.setTargetAtTime(muted ? 0 : 1, t, 0.02);
+      sfxBus.gain.setTargetAtTime(sfxVol, t, 0.02);
+      musicBus.gain.setTargetAtTime(musicVol, t, 0.02);
+    }
+    if (musicEl && musicViaElement) musicEl.volume = muted ? 0 : musicVol;
+    if (muted || musicVol < 0.01) {
+      if (musicEl) musicEl.pause();
+    } else {
+      resumeMusic();
+    }
+  }
+
   function init() {
     if (ctx) {
       if (ctx.state === 'suspended') ctx.resume();
-      resumeMusic();
+      applyVolumes();
       return;
     }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     try { ctx = new AC(); } catch { ctx = null; return; }
     master = ctx.createGain();
-    master.gain.value = muted ? 0 : VOLUME;
+    master.gain.value = muted ? 0 : 1;
+    sfxBus = ctx.createGain();
+    sfxBus.gain.value = sfxVol;
+    sfxBus.connect(master);
     musicBus = ctx.createGain();
-    musicBus.gain.value = MUSIC_VOL;
+    musicBus.gain.value = musicVol;
     musicBus.connect(master);
     comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -14;
@@ -55,7 +80,7 @@
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    resumeMusic();
+    applyVolumes();
   }
 
   // The final mix as a MediaStream, so play reels get the same sound as the speakers.
@@ -68,13 +93,20 @@
   function setMuted(m) {
     muted = m;
     DT.store.set('dt_muted', m ? '1' : '0');
-    if (ctx) master.gain.setTargetAtTime(m ? 0 : VOLUME, ctx.currentTime, 0.02);
-    if (m) {
-      ripStop();
-      if (musicEl) musicEl.pause();
-    } else {
-      resumeMusic();
-    }
+    if (m) ripStop();
+    applyVolumes();
+  }
+
+  function setSfxVol(v) {
+    sfxVol = clamp01(v);
+    DT.store.set('dt_sfx', String(sfxVol));
+    applyVolumes();
+  }
+
+  function setMusicVol(v) {
+    musicVol = clamp01(v);
+    DT.store.set('dt_music', String(musicVol));
+    applyVolumes();
   }
 
   // stageId: a DT.STAGES[].id, or null/undefined for the title screen / Job Builder / default bed.
@@ -102,14 +134,16 @@
     try {
       musicSrc = ctx.createMediaElementSource(musicEl);
       musicSrc.connect(musicBus);
+      musicViaElement = false;
     } catch {
       // Some browsers only allow one MediaElementSource; fall back to element volume.
-      musicEl.volume = MUSIC_VOL;
+      musicViaElement = true;
+      musicEl.volume = muted ? 0 : musicVol;
     }
   }
 
   function resumeMusic() {
-    if (!ctx || !musicAsked || muted || document.hidden) return;
+    if (!ctx || !musicAsked || muted || musicVol < 0.01 || document.hidden) return;
     ensureMusicEl();
     if (!musicEl) return;
     if (!musicKey) {
@@ -128,7 +162,7 @@
     else resumeMusic();
   });
 
-  const ok = () => ctx && !muted;
+  const ok = () => ctx && !muted && sfxVol >= 0.01;
 
   function env(g, t, peak, dur, attack = 0.004) {
     g.gain.setValueAtTime(0.0001, t);
@@ -146,7 +180,7 @@
     f.Q.value = o.q || 1;
     const g = ctx.createGain();
     env(g, t, o.gain || 0.4, dur, o.attack || 0.002);
-    src.connect(f); f.connect(g); g.connect(master);
+    src.connect(f); f.connect(g); g.connect(sfxBus);
     src.start(t, Math.random() * 1.4);
     src.stop(t + dur + 0.05);
     return f;
@@ -160,7 +194,7 @@
     if (o.slideTo) osc.frequency.exponentialRampToValueAtTime(o.slideTo, t + dur);
     const g = ctx.createGain();
     env(g, t, o.gain || 0.3, dur, o.attack || 0.005);
-    osc.connect(g); g.connect(master);
+    osc.connect(g); g.connect(sfxBus);
     osc.start(t);
     osc.stop(t + dur + 0.05);
   }
@@ -182,7 +216,7 @@
     lfo.connect(lfoAmt); lfoAmt.connect(am.gain);
     const vol = ctx.createGain();
     vol.gain.value = 0.0001;
-    src.connect(bp); bp.connect(am); am.connect(vol); vol.connect(master);
+    src.connect(bp); bp.connect(am); am.connect(vol); vol.connect(sfxBus);
     src.start(); lfo.start();
     rip = { src, lfo, vol, bp };
   }
@@ -260,7 +294,7 @@
         vib.connect(va); va.connect(osc.frequency);
         vib.start(t); vib.stop(t + d);
       }
-      osc.connect(lp); lp.connect(g); g.connect(master);
+      osc.connect(lp); lp.connect(g); g.connect(sfxBus);
       osc.start(t); osc.stop(t + d + 0.05);
       at += d + 0.05;
     });
@@ -278,7 +312,7 @@
       g.gain.exponentialRampToValueAtTime(0.0001, t + d);
       const pk = ctx.createBiquadFilter();
       pk.type = 'peaking'; pk.frequency.value = 1800; pk.gain.value = 9;
-      pk.connect(g); g.connect(master);
+      pk.connect(g); g.connect(sfxBus);
       [0, 9, -11, 1200].forEach((cents) => {
         const osc = ctx.createOscillator();
         osc.type = 'sawtooth';
@@ -323,6 +357,7 @@
 
   DT.Sfx = {
     init, setMuted, isMuted: () => muted, stream, music, isChristmas,
+    setSfxVol, setMusicVol, sfxVol: () => sfxVol, musicVol: () => musicVol,
     ripStart, ripUpdate, ripStop,
     slap, crack, ding, win, trombone, airhorn, boom, boing, whoosh, alarm, trophy,
   };

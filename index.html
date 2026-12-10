@@ -289,7 +289,22 @@
 
     <div id="toolbar">
       <button id="btnLang" class="icon-btn" title="Language">🌐</button>
-      <button id="btnSound" class="icon-btn" title="Sound (M)" data-i18n-attr="title">🔊</button>
+      <div class="vol-wrap">
+        <button id="btnSound" class="icon-btn" title="Sound (M)" aria-expanded="false" aria-controls="volPanel" data-i18n-attr="title">🔊</button>
+        <div id="volPanel" class="vol-panel hidden" role="group" aria-label="Volume">
+          <label class="vol-row">
+            <span class="vol-ico" aria-hidden="true">🔊</span>
+            <span class="vol-name" data-i18n>SFX</span>
+            <input id="volSfx" type="range" min="0" max="100" step="1" />
+          </label>
+          <label class="vol-row">
+            <span class="vol-ico" aria-hidden="true">🎵</span>
+            <span class="vol-name" data-i18n>MUSIC</span>
+            <input id="volMusic" type="range" min="0" max="100" step="1" />
+          </label>
+          <button type="button" class="vol-mute" id="btnMute" data-i18n>MUTE ALL (M)</button>
+        </div>
+      </div>
       <button id="btnFry" class="icon-btn" title="Deep fry mode" data-i18n-attr="title">🔥</button>
     </div>
     <div id="toast" class="toast hidden"></div>
